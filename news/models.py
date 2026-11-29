@@ -17,6 +17,7 @@ class Article(models.Model):
         related_name="news_articles",
         verbose_name="Собственик",
     )
+    view_count = models.PositiveBigIntegerField(default=0, verbose_name="Преглеждания")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата на създаване")
     category = models.ForeignKey(
         "catalog.Category",
@@ -35,7 +36,10 @@ class Article(models.Model):
         ordering = ["-created_at"]
         verbose_name = "новина"
         verbose_name_plural = "новини"
-        indexes = [models.Index(fields=["-created_at"], name="news_article_created_idx")]
+        indexes = [
+            models.Index(fields=["-created_at"], name="news_article_created_idx"),
+            models.Index(fields=["-view_count"], name="news_article_views_idx"),
+        ]
         constraints = [
             models.CheckConstraint(condition=~Q(title=""), name="news_article_title_not_empty"),
             models.CheckConstraint(condition=~Q(content=""), name="news_article_content_not_empty"),

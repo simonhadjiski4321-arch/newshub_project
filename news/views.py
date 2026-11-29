@@ -11,8 +11,9 @@ from comments.forms import CommentForm
 from comments.models import Comment
 from .forms import ArticleForm
 from .models import Article
+from .tasks import record_article_view
 
-ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "title"}
+ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "title", "popular": "-view_count"}
 
 
 def article_list(request):
@@ -29,6 +30,8 @@ def article_list(request):
 
 def article_detail(request, article_id):
     article = get_object_or_404(Article.objects.select_related("category", "owner").prefetch_related("tags"), pk=article_id)
+    if request.method == "GET":
+        record_article_view.delay(article.pk)
     form = CommentForm(request.POST or None)
     if request.user.is_authenticated:
         form.instance.author_name = request.user.get_full_name().strip() or request.user.get_username()

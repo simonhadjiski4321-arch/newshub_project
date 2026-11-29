@@ -1,12 +1,13 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.test import TestCase
 from catalog.models import Category
 from .models import Article
+from .tasks import record_article_view
 
 class NewsRequirementTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='author', password='StrongTestPass!293')
-        from django.contrib.auth.models import Group
         self.user.groups.add(Group.objects.get(name='Contributors'))
         self.category = Category.objects.create(name='World')
         self.article = Article.objects.create(title='First story', content='Story body', author_name='Author', owner=self.user, category=self.category)
@@ -18,8 +19,7 @@ class NewsRequirementTests(TestCase):
         self.assertEqual(self.client.get('/news/create/').status_code, 302)
     def test_article_owner_can_edit(self):
         self.client.force_login(self.user)
-        response = self.client.get(f'/news/{self.article.pk}/edit/')
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(f'/news/{self.article.pk}/edit/').status_code, 200)
     def test_other_user_cannot_edit_article(self):
         other = get_user_model().objects.create_user(username='other', password='StrongTestPass!293')
         self.client.force_login(other)
@@ -28,14 +28,27 @@ class NewsRequirementTests(TestCase):
         response = self.client.get('/news/async-feed/')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['articles'][0]['title'], 'First story')
-
-
+    def test_popular_sort_orders_by_view_count(self):
+        less_popular = Article.objects.create(title='Another story', content='Story body', author_name='A', category=self.category, view_count=1)
+        self.article.view_count = 5
+        self.article.save(update_fields=['view_count'])
+        response = self.client.get('/news/?sort=popular')
+        self.assertEqual(response.context['articles'][0], self.article)
+        self.assertNotEqual(response.context['articles'][0], less_popular)
+    def test_celery_task_atomically_increments_view_count(self):
+        result = record_article_view.apply(args=[self.article.pk]).get()
+        self.article.refresh_from_db()
+        self.assertEqual(result, 1)
+        self.assertEqual(self.article.view_count, 1)
+    def test_detail_enqueues_view_count_task(self):
+        self.client.get(f'/news/{self.article.pk}/')
+        self.article.refresh_from_db()
+        self.assertEqual(self.article.view_count, 1)
     def test_article_api_list_is_public(self):
         response = self.client.get('/api/articles/', HTTP_ACCEPT='application/json')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()[0]['id'], self.article.pk)
     def test_article_api_create_sets_owner_and_blocks_other_edits(self):
-        from django.contrib.auth.models import Group
         self.client.force_login(self.user)
         response = self.client.post('/api/articles/', {'title':'API story','content':'API text','category':self.category.pk,'tags':[]}, content_type='application/json', HTTP_ACCEPT='application/json')
         self.assertEqual(response.status_code, 201)

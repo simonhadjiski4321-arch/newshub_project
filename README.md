@@ -7,6 +7,7 @@ NewsHub е приложение за новини с публичен катал
 - Python 3.12+
 - Django 6.1.3
 - Django REST Framework 3.18.3
+- Celery 5.7.0
 - Pillow 13.0.0
 - SQLite локално; PostgreSQL чрез `DATABASE_URL` в production
 
@@ -23,6 +24,7 @@ NewsHub е приложение за новини с публичен катал
 - Пълен CRUD за новини, коментари, категории и тагове
 - REST API: `GET/POST /api/articles/` и `GET/PATCH/DELETE /api/articles/<id>/`
 - Асинхронен JSON feed: `/news/async-feed/`
+- Celery задача във фонов режим увеличава броя преглеждания; списъкът може да се сортира по популярност
 - Собствени template filters, custom 404/500 страници, reusable partials и responsive стилизация
 
 ## Структура
@@ -107,11 +109,11 @@ python manage.py runserver
 python manage.py test
 ```
 
-Проектът съдържа 24 Django теста за акаунти, CRUD, права за достъп, сигнали и API.
+Проектът съдържа 27 Django теста за акаунти, CRUD, права за достъп, сигнали и API.
 
 ## Деплой в Render
 
-`render.yaml` описва уеб услуга и PostgreSQL база. Свържи GitHub репозитория в Render като Blueprint. При изграждане се инсталират зависимостите и се събират статичните файлове; при стартиране се прилагат миграциите и се пуска Gunicorn. `DJANGO_SECRET_KEY` се генерира от Render, а `DATABASE_URL` се свързва с базата. Автоматичното публикуване при нов commit е изключено в конфигурацията.
+`render.yaml` описва уеб услуга, PostgreSQL база, Redis-съвместима опашка и отделен Celery worker. Свържи GitHub репозитория в Render като Blueprint. При изграждане се инсталират зависимостите и се събират статичните файлове; при стартиране се прилагат миграциите и се пуска Gunicorn. `DJANGO_SECRET_KEY` се генерира от Render, `DATABASE_URL` сочи към базата, а `CELERY_BROKER_URL` към опашката. Worker-ът използва платен compute план; провери текущите тарифи преди създаване. Redis free е без устойчиво съхранение и е подходящ за учебно демо. Автоматичното публикуване при нов commit е изключено в конфигурацията.
 
 Заредените изображения се пазят в `MEDIA_ROOT`. За запазване на качени файлове при повторно разполагане настрой отделно постоянно хранилище за media; Blueprint-ът не добавя платен disk или външно object storage.
 

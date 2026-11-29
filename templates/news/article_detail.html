@@ -7,7 +7,7 @@
     <h1>{{ article.title }}</h1>
     {% if article.image %}<img class="article-image" src="{{ article.image.url }}" alt="Снимка към новината: {{ article.title }}">{% endif %}
     <p>Автор: {{ article.author_name }}</p><p>Категория: {{ article.category.name }}</p>
-    <p>{{ article.created_at|date:"d.m.Y H:i" }}</p><div>{{ article.content|linebreaks }}</div>
+    <p>{{ article.created_at|date:"d.m.Y H:i" }} · Преглеждания: {{ article.view_count }}</p><div>{{ article.content|linebreaks }}</div>
     <p>Брой думи: {{ article.content|word_count }} · Време за четене: {{ article.content|reading_time }}</p>
     <p>Тагове: {% for tag in article.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}няма{% endfor %}</p>
 </article>
