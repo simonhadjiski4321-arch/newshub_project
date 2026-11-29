@@ -1,91 +1,84 @@
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db.models import ProtectedError
-from django.shortcuts import get_object_or_404, redirect, render
-
+from django.urls import reverse_lazy
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 from .forms import CategoryForm, TagForm
 from .models import Category, Tag
 
+class CatalogFormContextMixin:
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.update({"form_title": self.form_title, "button_text": self.button_text})
+        return context
 
-def category_list(request):
-    return render(request, "catalog/category_list.html", {"categories": Category.objects.all()})
+class CategoryListView(ListView):
+    model = Category
+    template_name = "catalog/category_list.html"
+    context_object_name = "categories"
 
+class CategoryCreateView(LoginRequiredMixin, PermissionRequiredMixin, CatalogFormContextMixin, CreateView):
+    model = Category
+    form_class = CategoryForm
+    template_name = "catalog/category_form.html"
+    permission_required = "catalog.add_category"
+    success_url = reverse_lazy("catalog:category_list")
+    form_title, button_text = "Добави категория", "Запази категорията"
 
-def category_create(request):
-    form = CategoryForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("catalog:category_list")
-    return render(
-        request,
-        "catalog/category_form.html",
-        {"form": form, "form_title": "Добави категория", "button_text": "Запази категорията"},
-    )
+class CategoryUpdateView(LoginRequiredMixin, PermissionRequiredMixin, CatalogFormContextMixin, UpdateView):
+    model = Category
+    form_class = CategoryForm
+    template_name = "catalog/category_form.html"
+    permission_required = "catalog.change_category"
+    pk_url_kwarg = "category_id"
+    success_url = reverse_lazy("catalog:category_list")
+    form_title, button_text = "Редактирай категория", "Запази промените"
 
-
-def category_update(request, category_id):
-    category = get_object_or_404(Category, pk=category_id)
-    form = CategoryForm(request.POST or None, instance=category)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("catalog:category_list")
-    return render(
-        request,
-        "catalog/category_form.html",
-        {"form": form, "form_title": "Редактирай категория", "button_text": "Запази промените"},
-    )
-
-
-def category_delete(request, category_id):
-    category = get_object_or_404(Category, pk=category_id)
-    article_count = category.articles.count()
-    if request.method == "POST":
-        if article_count:
-            messages.error(request, "Категорията не може да бъде изтрита, докато има новини към нея.")
-            return redirect("catalog:category_list")
+class CategoryDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = Category
+    template_name = "catalog/category_confirm_delete.html"
+    permission_required = "catalog.delete_category"
+    pk_url_kwarg = "category_id"
+    success_url = reverse_lazy("catalog:category_list")
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["article_count"] = self.object.articles.count()
+        return context
+    def form_valid(self, form):
+        if self.object.articles.exists():
+            messages.error(self.request, "Категорията не може да бъде изтрита, докато има новини към нея.")
+            return self.get(self.request, *self.args, **self.kwargs)
         try:
-            category.delete()
+            return super().form_valid(form)
         except ProtectedError:
-            messages.error(request, "Категорията не може да бъде изтрита, докато има новини към нея.")
-        return redirect("catalog:category_list")
-    return render(
-        request,
-        "catalog/category_confirm_delete.html",
-        {"category": category, "article_count": article_count},
-    )
+            messages.error(self.request, "Категорията не може да бъде изтрита, докато има новини към нея.")
+            return self.get(self.request, *self.args, **self.kwargs)
 
+class TagListView(ListView):
+    model = Tag
+    template_name = "catalog/tag_list.html"
+    context_object_name = "tags"
 
-def tag_list(request):
-    return render(request, "catalog/tag_list.html", {"tags": Tag.objects.all()})
+class TagCreateView(LoginRequiredMixin, PermissionRequiredMixin, CatalogFormContextMixin, CreateView):
+    model = Tag
+    form_class = TagForm
+    template_name = "catalog/tag_form.html"
+    permission_required = "catalog.add_tag"
+    success_url = reverse_lazy("catalog:tag_list")
+    form_title, button_text = "Добави таг", "Запази тага"
 
+class TagUpdateView(LoginRequiredMixin, PermissionRequiredMixin, CatalogFormContextMixin, UpdateView):
+    model = Tag
+    form_class = TagForm
+    template_name = "catalog/tag_form.html"
+    permission_required = "catalog.change_tag"
+    pk_url_kwarg = "tag_id"
+    success_url = reverse_lazy("catalog:tag_list")
+    form_title, button_text = "Редактирай таг", "Запази промените"
 
-def tag_create(request):
-    form = TagForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("catalog:tag_list")
-    return render(
-        request,
-        "catalog/tag_form.html",
-        {"form": form, "form_title": "Добави таг", "button_text": "Запази тага"},
-    )
-
-
-def tag_update(request, tag_id):
-    tag = get_object_or_404(Tag, pk=tag_id)
-    form = TagForm(request.POST or None, instance=tag)
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("catalog:tag_list")
-    return render(
-        request,
-        "catalog/tag_form.html",
-        {"form": form, "form_title": "Редактирай таг", "button_text": "Запази промените"},
-    )
-
-
-def tag_delete(request, tag_id):
-    tag = get_object_or_404(Tag, pk=tag_id)
-    if request.method == "POST":
-        tag.delete()
-        return redirect("catalog:tag_list")
-    return render(request, "catalog/tag_confirm_delete.html", {"tag": tag})
+class TagDeleteView(LoginRequiredMixin, PermissionRequiredMixin, DeleteView):
+    model = Tag
+    template_name = "catalog/tag_confirm_delete.html"
+    permission_required = "catalog.delete_tag"
+    pk_url_kwarg = "tag_id"
+    success_url = reverse_lazy("catalog:tag_list")

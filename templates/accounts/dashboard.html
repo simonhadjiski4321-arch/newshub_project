@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Моят профил | NewsHub{% endblock %}
+{% block content %}
+<section class="panel"><h1>Здравей, {{ request.user.username }}</h1>
+{% if profile.bio %}<p>{{ profile.bio }}</p>{% else %}<p>Добави кратко описание към профила си.</p>{% endif %}
+<p>Имейл: {{ request.user.email }}</p><p>Регистриран/а: {{ request.user.date_joined|date:"d.m.Y" }}</p>
+<p>Групи: {% for group in groups %}{{ group.name }}{% if not forloop.last %}, {% endif %}{% empty %}няма{% endfor %}</p>
+<p><a href="{% url 'accounts:profile' %}">Редактирай профила</a></p>
+<h2>Моите интереси</h2>{% for category in profile.interests.all %}<a href="{% url 'news:article_list' %}?category={{ category.id }}">{{ category.name }}</a>{% empty %}<p>Избери категории, които те интересуват.</p>{% endfor %}
+</section>
+{% if request.user.content_reports.exists %}<section class="panel"><h2>Моите сигнали</h2><ul>{% for report in request.user.content_reports.all %}<li><a href="{% url 'reports:report_detail' report.pk %}">Сигнал #{{ report.pk }}</a> — {{ report.get_status_display }}</li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

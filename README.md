@@ -1,123 +1,124 @@
 # NewsHub
 
-NewsHub е уеб приложение за новини, създадено с Django.
+NewsHub е приложение за новини с публичен каталог и потребителски функции, създадено с Django.
 
-## Технологии и версии
+## Технологии
 
-- Python 3.12 или по-нова версия
+- Python 3.12+
 - Django 6.1.3
+- Django REST Framework 3.18.3
 - Pillow 13.0.0
+- SQLite локално; PostgreSQL чрез `DATABASE_URL` в production
 
-Зависимостите са описани във файла `requirements.txt`.
+Пълният списък със зависимости е в `requirements.txt`.
 
 ## Функционалности
 
-- Създаване, преглеждане, редактиране и изтриване на новини
-- Страница с последните 3 новини
-- Категории и тагове към новините
-- Търсене по заглавие и съдържание
-- Филтриране по категория или таг
-- Странициране на списъка с новини
-- Време за четене на новина
-- Коментари и отговори към коментари
-- Редактиране и изтриване на коментари и отговори
-- Пълен CRUD за категории и тагове
-- Сортиране на новините по дата и заглавие
-- Свързани новини по категория и общи тагове
+- Публичен каталог с търсене, категория, таг, сортиране и странициране
+- Свързани новини и оценка на времето за четене
+- Регистрация, вход/изход, потребителски профили и частно табло
+- Групи `Contributors` и `Moderators` с различни разрешения
+- Новини и коментари, които потребителите редактират според собствеността си
+- Отговори към коментари и сигнали за съдържание с модерация
+- Пълен CRUD за новини, коментари, категории и тагове
+- REST API: `GET/POST /api/articles/` и `GET/PATCH/DELETE /api/articles/<id>/`
+- Асинхронен JSON feed: `/news/async-feed/`
+- Собствени template filters, custom 404/500 страници, reusable partials и responsive стилизация
 
-## Структура на проекта
+## Структура
 
 ```text
 newshub_project/
-├── catalog/                 # Категории и тагове
+├── accounts/                 # Регистрация, профили и роли
 │   ├── migrations/
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
 │   └── urls.py
-├── comments/                # Коментари и отговори
+├── catalog/                  # Категории и тагове
 │   ├── migrations/
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
 │   └── urls.py
-├── news/                    # Новини, списък и детайли
+├── comments/                 # Коментари и отговори
+│   ├── migrations/
+│   ├── models.py
+│   ├── forms.py
+│   ├── views.py
+│   └── urls.py
+├── news/                     # Новини, филтри и REST API
 │   ├── migrations/
 │   ├── templatetags/
 │   ├── models.py
+│   ├── serializers.py
+│   ├── api.py
 │   ├── forms.py
 │   ├── views.py
 │   └── urls.py
-├── newshub_project/         # Настройки и основни URL адреси
+├── reports/                  # Сигнали и модерация
+│   ├── migrations/
+│   ├── models.py
+│   ├── forms.py
+│   ├── views.py
+│   └── urls.py
+├── newshub_project/          # Настройки и основни URL адреси
 │   ├── settings.py
 │   ├── urls.py
 │   ├── asgi.py
 │   └── wsgi.py
-├── templates/
+├── templates/                # Страници и повтарно използваеми части
+│   ├── accounts/
 │   ├── catalog/
 │   ├── comments/
 │   ├── news/
-│   └── partials/            # Повторно използваеми части
-│       ├── article_card.html
-│       ├── messages.html
-│       ├── header.html
-│       └── footer.html
-├── static/
-│   └── css/
-├── media/                   # Качени изображения
+│   ├── reports/
+│   ├── partials/
+│   ├── 404.html
+│   └── 500.html
+├── static/css/
+├── media/
 ├── manage.py
 ├── requirements.txt
+├── render.yaml
 └── README.md
 ```
 
-## Изисквания
+## Локално стартиране в Windows PowerShell
 
-- Python 3.12 или по-нова версия
-- Пакетите от `requirements.txt`
-
-## Настройки на средата
-
-Файлът .env.example показва наличните променливи. Копирай го като .env за локални настройки. При локално стартиране се генерира временен ключ, ако не е зададен. При production DJANGO_SECRET_KEY е задължителен. DATABASE_URL е незадължителна локално и по подразбиране се използва SQLite.
-
-Основни променливи: DJANGO_DEBUG, DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS, DJANGO_CSRF_TRUSTED_ORIGINS, DATABASE_URL и RENDER_EXTERNAL_HOSTNAME.
-
-## Стартиране в Windows PowerShell
-
-Отвори PowerShell в папката на проекта и изпълни командите поред:
+Използвай Python 3.12 или по-нова версия:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
-
-Приложението стартира и без зададена променлива `DJANGO_SECRET_KEY`, като използва локален ключ по подразбиране. По желание можеш да зададеш собствен ключ в PowerShell преди стартиране:
-
-```powershell
-$env:DJANGO_SECRET_KEY = "твоят-локален-ключ"
-```
-
-Подготви базата данни и стартирай приложението:
-
-```powershell
+Copy-Item .env.example .env
 python manage.py migrate
 python manage.py runserver
 ```
 
-Отвори приложението на <http://127.0.0.1:8000/>.
+Отвори <http://127.0.0.1:8000/>. При локална работа може да остане генериран временен ключ; за production задай `DJANGO_SECRET_KEY` през средата.
 
-## Django Admin (по избор)
+Основните настройки са `DJANGO_DEBUG`, `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DATABASE_URL` и `RENDER_EXTERNAL_HOSTNAME`. Не записвай production secrets в Git.
 
-Административният панел е на <http://127.0.0.1:8000/admin/>. Той не е необходим за използването на сайта. Категории и тагове могат да се създават от навигацията.
+## Тестове
 
-Ако искаш да използваш админ панела локално, създай администратор с:
+```powershell
+python manage.py test
+```
+
+Проектът съдържа 24 Django теста за акаунти, CRUD, права за достъп, сигнали и API.
+
+## Деплой в Render
+
+`render.yaml` описва уеб услуга и PostgreSQL база. Свържи GitHub репозитория в Render като Blueprint. При изграждане се инсталират зависимостите и се събират статичните файлове; при стартиране се прилагат миграциите и се пуска Gunicorn. `DJANGO_SECRET_KEY` се генерира от Render, а `DATABASE_URL` се свързва с базата. Автоматичното публикуване при нов commit е изключено в конфигурацията.
+
+Заредените изображения се пазят в `MEDIA_ROOT`. За запазване на качени файлове при повторно разполагане настрой отделно постоянно хранилище за media; Blueprint-ът не добавя платен disk или външно object storage.
+
+## Django Admin
+
+По желание създай администратор локално:
 
 ```powershell
 python manage.py createsuperuser
 ```
-
-## Приложения
-
-- `news` — новини и формата за новина
-- `comments` — коментари и отговори
-- `catalog` — категории и тагове

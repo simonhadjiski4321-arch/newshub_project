@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Възникна грешка | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Възникна неочаквана грешка</h1>
+    <p>Опитай отново след малко или се върни към новините.</p>
+    <p><a href="{% url 'news:article_list' %}">Към всички новини</a></p>
+</section>
+{% endblock %}

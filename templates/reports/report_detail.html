@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Сигнал #{{ report.id }} | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Сигнал #{{ report.id }}</h1>
+    <p>Причина: {{ report.get_reason_display }}</p>
+    <p>Статус: {{ report.get_status_display }}</p>
+    <p>Подробности: {{ report.details|default:"няма" }}</p>
+    {% if report.article %}<p>Новина: <a href="{% url 'news:article_detail' report.article.id %}">{{ report.article.title }}</a></p>{% endif %}
+    {% if report.comment %}<p>Коментар: {{ report.comment.content|truncatewords:20 }}</p>{% endif %}
+    <p><a href="{% url 'reports:report_update' report.id %}">Редактирай</a> | <a href="{% url 'reports:report_delete' report.id %}">Изтрий</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Изтриване на сигнал | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Изтриване на сигнал</h1>
+    <p>Сигурен ли си, че искаш да изтриеш сигнал #{{ object.id }}?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Потвърди изтриването</button>
+        <a href="{% url 'reports:report_detail' object.id %}">Отказ</a>
+    </form>
+</section>
+{% endblock %}

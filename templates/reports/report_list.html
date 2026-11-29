@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Сигнали | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Сигнали за преглед</h1>
+    {% for report in reports %}
+        <article>
+            <a href="{% url 'reports:report_detail' report.id %}">#{{ report.id }} — {{ report.get_reason_display }}</a>
+            <p>{{ report.get_status_display }} · {{ report.created_at|date:"d.m.Y H:i" }}</p>
+            <a href="{% url 'reports:report_review' report.id %}">Прегледай</a>
+        </article>
+    {% empty %}
+        <p>Няма подадени сигнали.</p>
+    {% endfor %}
+</section>
+{% endblock %}

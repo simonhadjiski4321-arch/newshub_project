@@ -1,34 +1,27 @@
-from django.shortcuts import get_object_or_404, redirect, render
-
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
+from django.urls import reverse
+from django.views.generic import UpdateView, DeleteView
 from .forms import CommentForm
 from .models import Comment
 
+class OwnedCommentMixin:
+    def get_queryset(self):
+        qs = super().get_queryset()
+        user = self.request.user
+        if user.is_superuser or user.groups.filter(name="Moderators").exists(): return qs
+        return qs.filter(user=user)
 
-def comment_update(request, comment_id):
-    comment = get_object_or_404(Comment, id=comment_id)
-    form = CommentForm(request.POST or None, instance=comment)
+class CommentUpdateView(LoginRequiredMixin, PermissionRequiredMixin, OwnedCommentMixin, UpdateView):
+    model = Comment
+    form_class = CommentForm
+    template_name = "comments/comment_form.html"
+    permission_required = "comments.change_comment"
+    pk_url_kwarg = "comment_id"
+    def get_success_url(self): return reverse("news:article_detail", kwargs={"article_id": self.object.article_id})
 
-    if request.method == "POST" and form.is_valid():
-        form.save()
-        return redirect("news:article_detail", article_id=comment.article_id)
-
-    return render(
-        request,
-        "comments/comment_form.html",
-        {"form": form, "comment": comment},
-    )
-
-
-def comment_delete(request, comment_id):
-    comment = get_object_or_404(Comment, id=comment_id)
-
-    if request.method == "POST":
-        article_id = comment.article_id
-        comment.delete()
-        return redirect("news:article_detail", article_id=article_id)
-
-    return render(
-        request,
-        "comments/comment_confirm_delete.html",
-        {"comment": comment},
-    )
+class CommentDeleteView(LoginRequiredMixin, PermissionRequiredMixin, OwnedCommentMixin, DeleteView):
+    model = Comment
+    template_name = "comments/comment_confirm_delete.html"
+    permission_required = "comments.delete_comment"
+    pk_url_kwarg = "comment_id"
+    def get_success_url(self): return reverse("news:article_detail", kwargs={"article_id": self.object.article_id})

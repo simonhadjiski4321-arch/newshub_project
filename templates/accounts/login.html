@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Вход | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Вход в NewsHub</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Вход</button>
+    </form>
+    <p>Нямаш профил? <a href="{% url 'accounts:register' %}">Регистрация</a></p>
+</section>
+{% endblock %}
