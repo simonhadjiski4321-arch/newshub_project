@@ -5,88 +5,58 @@
 {% block content %}
 <h1>Новини</h1>
 
-<form method="get" action="{% url 'news:article_list' %}" class="panel">
-    <input
-        type="search"
-        name="q"
-        value="{{ query }}"
-        placeholder="Търси по заглавие или съдържание"
-    >
-    <button type="submit">Търси</button>
+<form method="get" action="{% url 'news:article_list' %}" class="panel filter-form">
+    <label>
+        Търсене
+        <input type="search" name="q" value="{{ query }}" placeholder="Заглавие или съдържание">
+    </label>
+    <label>
+        Категория
+        <select name="category">
+            <option value="">Всички категории</option>
+            {% for category in categories %}
+                <option value="{{ category.id }}" {% if current_category == category.id|stringformat:"s" %}selected{% endif %}>
+                    {{ category.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Таг
+        <select name="tag">
+            <option value="">Всички тагове</option>
+            {% for tag in tags %}
+                <option value="{{ tag.id }}" {% if current_tag == tag.id|stringformat:"s" %}selected{% endif %}>
+                    {{ tag.name }}
+                </option>
+            {% endfor %}
+        </select>
+    </label>
+    <label>
+        Сортиране
+        <select name="sort">
+            <option value="newest" {% if current_sort == "newest" %}selected{% endif %}>Най-нови</option>
+            <option value="oldest" {% if current_sort == "oldest" %}selected{% endif %}>Най-стари</option>
+            <option value="title" {% if current_sort == "title" %}selected{% endif %}>По заглавие</option>
+        </select>
+    </label>
+    <button type="submit">Покажи</button>
 </form>
 
-<section class="panel">
-    <h2>Категории</h2>
-    <p><a href="{% url 'news:article_list' %}">Всички новини</a></p>
-    {% for category in categories %}
-        <a href="?category={{ category.id }}">{{ category.name }}</a>
-    {% empty %}
-        <p>Няма категории.</p>
-    {% endfor %}
-
-    <h2>Тагове</h2>
-    {% for tag in tags %}
-        <a href="?tag={{ tag.id }}">{{ tag.name }}</a>
-    {% empty %}
-        <p>Няма тагове.</p>
-    {% endfor %}
-</section>
-
 {% for article in articles %}
-    <article>
-        <h2>
-            <a href="{% url 'news:article_detail' article.id %}">
-                {{ article.title }}
-            </a>
-        </h2>
-
-        {% if article.image %}
-             <a href="{% url 'news:article_detail' article.id %}">
-                 <img
-                     class="article-card-image"
-                     src="{{ article.image.url }}"
-                     alt="Снимка към новината: {{ article.title }}"
-                 >
-             </a>
-        {% endif %}
-
-        <p>Автор: {{ article.author_name }}</p>
-        <p>
-            Категория:
-            <a href="?category={{ article.category.id }}">
-                {{ article.category.name }}
-            </a>
-        </p>
-        <p>
-            Тагове:
-            {% for tag in article.tags.all %}
-                <a href="?tag={{ tag.id }}">{{ tag.name }}</a>{% if not forloop.last %}, {% endif %}
-            {% empty %}
-                няма
-            {% endfor %}
-        </p>
-        <p>{{ article.content|truncatewords:30 }}</p>
-        <small>{{ article.created_at|date:"d.m.Y H:i" }}</small>
-    </article>
+    {% include "partials/article_card.html" with article=article %}
 {% empty %}
     <p class="panel">Няма новини, които да отговарят на търсенето.</p>
 {% endfor %}
-    {% if page_obj.has_other_pages %}
-    <nav class="panel">
+
+{% if page_obj.has_other_pages %}
+    <nav class="panel pagination">
         {% if page_obj.has_previous %}
-            <a href="?page={{ page_obj.previous_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}">
-                ← Предишни
-            </a>
+            <a href="?page={{ page_obj.previous_page_number }}&category={{ current_category }}&tag={{ current_tag }}&q={{ query|urlencode }}&sort={{ current_sort }}">← Предишни</a>
         {% endif %}
-
-        <span>
-            Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}
-        </span>
-
+        <span>Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}{% if current_category %}&category={{ current_category }}{% endif %}{% if current_tag %}&tag={{ current_tag }}{% endif %}{% if query %}&q={{ query|urlencode }}{% endif %}">
-                Следващи →
-            </a>
+            <a href="?page={{ page_obj.next_page_number }}&category={{ current_category }}&tag={{ current_tag }}&q={{ query|urlencode }}&sort={{ current_sort }}">Следващи →</a>
         {% endif %}
     </nav>
 {% endif %}

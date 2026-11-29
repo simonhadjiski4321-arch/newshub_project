@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Добави таг | NewsHub{% endblock %}
+{% block title %}{{ form_title }} | NewsHub{% endblock %}
 
 {% block content %}
 <section class="panel">
-    <h1>Добави таг</h1>
-
+    <h1>{{ form_title }}</h1>
     <form method="post" novalidate>
         {% csrf_token %}
         {{ form.as_p }}
-        <button type="submit">Запази тага</button>
+        <button type="submit">{{ button_text }}</button>
+        <a href="{% url 'catalog:tag_list' %}">Отказ</a>
     </form>
 </section>
 {% endblock %}

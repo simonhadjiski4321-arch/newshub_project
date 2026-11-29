@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Изтриване на категория | NewsHub{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Изтриване на категория</h1>
+    <p>Сигурен ли си, че искаш да изтриеш „{{ category.name }}“?</p>
+    {% if article_count %}
+        <p>Категорията е свързана с {{ article_count }} новини и не може да бъде изтрита.</p>
+    {% else %}
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit">Потвърди изтриването</button>
+        </form>
+    {% endif %}
+    <p><a href="{% url 'catalog:category_list' %}">Назад към категориите</a></p>
+</section>
+{% endblock %}

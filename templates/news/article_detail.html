@@ -20,9 +20,8 @@
     <p>Категория: {{ article.category.name }}</p>
     <p>{{ article.created_at|date:"d.m.Y H:i" }}</p>
     <div>{{ article.content|linebreaks }}</div>
-
     <p>Брой думи: {{ article.content|word_count }}</p>
-
+    <p>Време за четене: {{ article.content|reading_time }}</p>
     <p>
         Тагове:
         {% for tag in article.tags.all %}
@@ -39,27 +38,32 @@
     <a href="{% url 'news:article_delete' article.id %}">Изтрий новината</a>
 </section>
 
+{% if related_articles %}
+<section class="related-articles">
+    <h2>Свързани новини</h2>
+    {% for article in related_articles %}
+        {% include "partials/article_card.html" with article=article %}
+    {% endfor %}
+</section>
+{% endif %}
+
 <section class="panel comments-section">
     <h2>Коментари</h2>
-
     {% for comment in comments %}
         <div>
             <strong>{{ comment.author_name }}</strong>
             <small>{{ comment.created_at|date:"d.m.Y H:i" }}</small>
             <p>{{ comment.content|linebreaks }}</p>
-
             <p>
                 <a href="{% url 'comments:comment_update' comment.id %}">Редактирай</a>
                 |
                 <a href="{% url 'comments:comment_delete' comment.id %}">Изтрий</a>
             </p>
-
             {% for reply in comment.replies.all %}
-                <div class="panel" style="margin-left: 24px;">
+                <div class="panel reply">
                     <strong>{{ reply.author_name }}</strong>
                     <small>{{ reply.created_at|date:"d.m.Y H:i" }}</small>
                     <p>{{ reply.content|linebreaks }}</p>
-
                     <p>
                         <a href="{% url 'comments:comment_update' reply.id %}">Редактирай</a>
                         |
@@ -67,7 +71,6 @@
                     </p>
                 </div>
             {% endfor %}
-
             <form method="post" class="panel" novalidate>
                 {% csrf_token %}
                 <input type="hidden" name="parent_comment_id" value="{{ comment.id }}">

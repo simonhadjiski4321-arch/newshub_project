@@ -1,0 +1,31 @@
+<article class="article-card panel">
+    <h2>
+        <a href="{% url 'news:article_detail' article.id %}">{{ article.title }}</a>
+    </h2>
+    {% if article.image %}
+        <a href="{% url 'news:article_detail' article.id %}">
+            <img
+                class="article-card-image"
+                src="{{ article.image.url }}"
+                alt="Снимка към новината: {{ article.title }}"
+            >
+        </a>
+    {% endif %}
+    <p>Автор: {{ article.author_name }}</p>
+    <p>
+        Категория:
+        <a href="{% url 'news:article_list' %}?category={{ article.category.id }}">
+            {{ article.category.name }}
+        </a>
+    </p>
+    <p>
+        Тагове:
+        {% for tag in article.tags.all %}
+            <a href="{% url 'news:article_list' %}?tag={{ tag.id }}">{{ tag.name }}</a>{% if not forloop.last %}, {% endif %}
+        {% empty %}
+            няма
+        {% endfor %}
+    </p>
+    <p>{{ article.content|truncatewords:30 }}</p>
+    <small>{{ article.created_at|date:"d.m.Y H:i" }}</small>
+</article>

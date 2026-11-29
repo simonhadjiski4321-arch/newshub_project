@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 
-{% block title %}Добави категория | NewsHub{% endblock %}
+{% block title %}{{ form_title }} | NewsHub{% endblock %}
 
 {% block content %}
 <section class="panel">
-    <h1>Добави категория</h1>
-
+    <h1>{{ form_title }}</h1>
     <form method="post" novalidate>
         {% csrf_token %}
         {{ form.as_p }}
-        <button type="submit">Запази категорията</button>
+        <button type="submit">{{ button_text }}</button>
+        <a href="{% url 'catalog:category_list' %}">Отказ</a>
     </form>
 </section>
 {% endblock %}

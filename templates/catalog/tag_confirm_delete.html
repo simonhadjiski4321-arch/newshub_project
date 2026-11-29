@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Изтриване на таг | NewsHub{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h1>Изтриване на таг</h1>
+    <p>Сигурен ли си, че искаш да изтриеш тага „{{ tag.name }}“?</p>
+    <p>Тагът ще бъде премахнат и от новините, към които е добавен.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Потвърди изтриването</button>
+        <a href="{% url 'catalog:tag_list' %}">Отказ</a>
+    </form>
+</section>
+{% endblock %}

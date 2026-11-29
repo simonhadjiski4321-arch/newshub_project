@@ -6,12 +6,14 @@
 <section class="panel">
     <h1>Категории</h1>
     <p><a href="{% url 'catalog:category_create' %}">Добави категория</a></p>
-
     {% for category in categories %}
-        <p><strong>{{ category.name }}</strong></p>
-        {% if category.description %}
-            <p>{{ category.description }}</p>
-        {% endif %}
+        <article class="panel">
+            <h2>{{ category.name }}</h2>
+            {% if category.description %}<p>{{ category.description }}</p>{% endif %}
+            <a href="{% url 'catalog:category_update' category.id %}">Редактирай</a>
+            |
+            <a href="{% url 'catalog:category_delete' category.id %}">Изтрий</a>
+        </article>
     {% empty %}
         <p>Все още няма категории.</p>
     {% endfor %}

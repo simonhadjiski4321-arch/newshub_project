@@ -6,9 +6,13 @@
 <section class="panel">
     <h1>Тагове</h1>
     <p><a href="{% url 'catalog:tag_create' %}">Добави таг</a></p>
-
     {% for tag in tags %}
-        <p>{{ tag.name }}</p>
+        <p>
+            <strong>{{ tag.name }}</strong>
+            — <a href="{% url 'catalog:tag_update' tag.id %}">Редактирай</a>
+            |
+            <a href="{% url 'catalog:tag_delete' tag.id %}">Изтрий</a>
+        </p>
     {% empty %}
         <p>Все още няма тагове.</p>
     {% endfor %}
