@@ -25,6 +25,7 @@ NewsHub е приложение за новини с публичен катал
 - REST API: `GET/POST /api/articles/` и `GET/PATCH/DELETE /api/articles/<id>/`
 - Асинхронен JSON feed: `/news/async-feed/`
 - Celery задача във фонов режим увеличава броя преглеждания; списъкът може да се сортира по популярност
+- 35 Django теста за акаунти, CRUD, права за достъп, сигнали, API и модерация
 - Собствени template filters, custom 404/500 страници, reusable partials и responsive стилизация
 
 ## Структура
@@ -33,40 +34,55 @@ NewsHub е приложение за новини с публичен катал
 newshub_project/
 ├── accounts/                 # Регистрация, профили и роли
 │   ├── migrations/
+│   ├── admin.py
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
+│   ├── signals.py
+│   ├── tests.py
 │   └── urls.py
 ├── catalog/                  # Категории и тагове
 │   ├── migrations/
+│   ├── admin.py
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
+│   ├── tests.py
 │   └── urls.py
 ├── comments/                 # Коментари и отговори
 │   ├── migrations/
+│   ├── admin.py
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
+│   ├── tests.py
 │   └── urls.py
 ├── news/                     # Новини, филтри и REST API
 │   ├── migrations/
 │   ├── templatetags/
+│   ├── admin.py
 │   ├── models.py
 │   ├── serializers.py
 │   ├── api.py
+│   ├── api_urls.py
 │   ├── forms.py
+│   ├── tasks.py
 │   ├── views.py
+│   ├── tests.py
 │   └── urls.py
 ├── reports/                  # Сигнали и модерация
 │   ├── migrations/
+│   ├── admin.py
 │   ├── models.py
 │   ├── forms.py
 │   ├── views.py
+│   ├── tests.py
 │   └── urls.py
 ├── newshub_project/          # Настройки и основни URL адреси
 │   ├── settings.py
 │   ├── urls.py
+│   ├── celery.py
+│   ├── __init__.py
 │   ├── asgi.py
 │   └── wsgi.py
 ├── templates/                # Страници и повтарно използваеми части
@@ -79,9 +95,11 @@ newshub_project/
 │   ├── 404.html
 │   └── 500.html
 ├── static/css/
+│   └── styles.css
 ├── media/
 ├── manage.py
 ├── requirements.txt
+├── .env.example
 ├── render.yaml
 └── README.md
 ```
@@ -109,7 +127,7 @@ python manage.py runserver
 python manage.py test
 ```
 
-Проектът съдържа 27 Django теста за акаунти, CRUD, права за достъп, сигнали и API.
+Проектът съдържа 35 Django теста за акаунти, CRUD, права за достъп, сигнали, API и модерация.
 
 ## Деплой в Render
 
