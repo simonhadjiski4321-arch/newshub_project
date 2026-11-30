@@ -18,3 +18,42 @@ class CatalogRequirementTests(TestCase):
     def test_category_create_requires_login(self):
         response = self.client.get('/catalog/categories/create/')
         self.assertEqual(response.status_code, 302)
+
+    def test_contributor_can_update_category(self):
+        from django.contrib.auth.models import Group
+        user = get_user_model().objects.create_user(username='catalogeditor', password='StrongTestPass!293')
+        user.groups.add(Group.objects.get(name='Contributors'))
+        category = Category.objects.create(name='Old name')
+        self.client.force_login(user)
+        response = self.client.post(f'/catalog/categories/{category.pk}/edit/', {'name': 'New name', 'description': 'Updated description'})
+        self.assertEqual(response.status_code, 302)
+        category.refresh_from_db()
+        self.assertEqual(category.name, 'New name')
+
+    def test_category_delete_shows_confirmation_and_deletes_without_articles(self):
+        from django.contrib.auth.models import Group
+        user = get_user_model().objects.create_user(username='catalogdeleter', password='StrongTestPass!293')
+        user.groups.add(Group.objects.get(name='Contributors'))
+        category = Category.objects.create(name='Temporary')
+        self.client.force_login(user)
+        confirmation = self.client.get(f'/catalog/categories/{category.pk}/delete/')
+        self.assertEqual(confirmation.status_code, 200)
+        response = self.client.post(f'/catalog/categories/{category.pk}/delete/')
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse(Category.objects.filter(pk=category.pk).exists())
+
+    def test_tag_update_and_delete_are_available_to_contributors(self):
+        from django.contrib.auth.models import Group
+        user = get_user_model().objects.create_user(username='tageditor', password='StrongTestPass!293')
+        user.groups.add(Group.objects.get(name='Contributors'))
+        tag = Tag.objects.create(name='Old tag')
+        self.client.force_login(user)
+        update = self.client.post(f'/catalog/tags/{tag.pk}/edit/', {'name': 'New tag'})
+        self.assertEqual(update.status_code, 302)
+        tag.refresh_from_db()
+        self.assertEqual(tag.name, 'New tag')
+        confirmation = self.client.get(f'/catalog/tags/{tag.pk}/delete/')
+        self.assertEqual(confirmation.status_code, 200)
+        deleted = self.client.post(f'/catalog/tags/{tag.pk}/delete/')
+        self.assertEqual(deleted.status_code, 302)
+        self.assertFalse(Tag.objects.filter(pk=tag.pk).exists())

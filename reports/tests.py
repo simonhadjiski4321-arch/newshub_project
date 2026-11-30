@@ -25,3 +25,19 @@ class ReportRequirementTests(TestCase):
         invalid = Report(reporter=self.reporter, reason=Report.Reason.SPAM)
         from django.core.exceptions import ValidationError
         with self.assertRaises(ValidationError): invalid.full_clean()
+
+    def test_moderator_can_review_report(self):
+        from django.contrib.auth.models import Group
+        moderator = get_user_model().objects.create_user(username='moderator', password='StrongTestPass!293')
+        moderator.groups.add(Group.objects.get(name='Moderators'))
+        self.client.force_login(moderator)
+        response = self.client.post(f'/reports/{self.report.pk}/review/', {'status': Report.Status.REVIEWED, 'moderator_notes': 'Checked'})
+        self.assertEqual(response.status_code, 302)
+        self.report.refresh_from_db()
+        self.assertEqual(self.report.status, Report.Status.REVIEWED)
+        self.assertEqual(self.report.moderator_notes, 'Checked')
+
+    def test_non_moderator_cannot_open_review_form(self):
+        self.client.force_login(self.reporter)
+        response = self.client.get(f'/reports/{self.report.pk}/review/')
+        self.assertEqual(response.status_code, 403)
