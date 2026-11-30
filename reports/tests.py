@@ -41,3 +41,30 @@ class ReportRequirementTests(TestCase):
         self.client.force_login(self.reporter)
         response = self.client.get(f'/reports/{self.report.pk}/review/')
         self.assertEqual(response.status_code, 403)
+
+    def test_moderator_can_filter_report_queue_by_status(self):
+        from django.contrib.auth.models import Group
+        moderator = get_user_model().objects.create_user(username='queue_moderator', password='StrongTestPass!293')
+        moderator.groups.add(Group.objects.get(name='Moderators'))
+        Report.objects.create(reporter=self.reporter, article=self.article, reason=Report.Reason.SPAM, status=Report.Status.DISMISSED)
+        self.client.force_login(moderator)
+
+        response = self.client.get('/reports/?status=pending')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([report.pk for report in response.context['reports']], [self.report.pk])
+        self.assertEqual(response.context['status_counts']['dismissed'], 1)
+
+    def test_moderator_report_queue_is_paginated(self):
+        from django.contrib.auth.models import Group
+        moderator = get_user_model().objects.create_user(username='page_moderator', password='StrongTestPass!293')
+        moderator.groups.add(Group.objects.get(name='Moderators'))
+        for index in range(10):
+            Report.objects.create(reporter=self.reporter, article=self.article, reason=Report.Reason.SPAM)
+        self.client.force_login(moderator)
+
+        response = self.client.get('/reports/?page=2')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page_obj'].paginator.count, 11)
+        self.assertEqual(len(response.context['reports']), 1)

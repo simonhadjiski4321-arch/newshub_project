@@ -3,14 +3,49 @@
 {% block content %}
 <section class="panel">
     <h1>Сигнали за преглед</h1>
+    <p>
+        Чакащи: {{ status_counts.pending|default:0 }} ·
+        Прегледани: {{ status_counts.reviewed|default:0 }} ·
+        Отхвърлени: {{ status_counts.dismissed|default:0 }}
+    </p>
+    <form method="get" class="filter-form">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+            <option value="">Всички</option>
+            {% for value, label in status_options %}
+                <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <label for="target">Съдържание</label>
+        <select id="target" name="target">
+            <option value="">Всички</option>
+            <option value="article" {% if current_target == "article" %}selected{% endif %}>Новини</option>
+            <option value="comment" {% if current_target == "comment" %}selected{% endif %}>Коментари</option>
+        </select>
+        <button type="submit">Филтрирай</button>
+    </form>
     {% for report in reports %}
         <article>
             <a href="{% url 'reports:report_detail' report.id %}">#{{ report.id }} — {{ report.get_reason_display }}</a>
             <p>{{ report.get_status_display }} · {{ report.created_at|date:"d.m.Y H:i" }}</p>
+            {% if report.article %}<p>Новина: {{ report.article.title }}</p>{% endif %}
+            {% if report.comment %}<p>Коментар към новина #{{ report.comment.article_id }}</p>{% endif %}
+            <p>Подател: {{ report.reporter.username }}</p>
             <a href="{% url 'reports:report_review' report.id %}">Прегледай</a>
         </article>
     {% empty %}
         <p>Няма подадени сигнали.</p>
     {% endfor %}
+    {% if is_paginated %}
+        <nav aria-label="Страници със сигнали" class="pagination">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&amp;status={{ current_status|urlencode }}&amp;target={{ current_target|urlencode }}">← Предишни</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&amp;status={{ current_status|urlencode }}&amp;target={{ current_target|urlencode }}">Следващи →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
 </section>
 {% endblock %}
