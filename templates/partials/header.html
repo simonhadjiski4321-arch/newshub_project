@@ -10,6 +10,7 @@
     {% if perms.reports.view_report %}<a href="{% url 'reports:report_list' %}">Сигнали</a>{% endif %}
     {% if user.is_authenticated %}
         <a href="{% url 'accounts:dashboard' %}">Моят профил</a>
+        <a href="{% url 'news:saved_articles' %}">Запазени новини</a>
         <form method="post" action="{% url 'accounts:logout' %}" class="nav-logout">
             {% csrf_token %}
             <button type="submit">Изход</button>

@@ -58,3 +58,43 @@ class NewsRequirementTests(TestCase):
         self.client.force_login(other)
         denied = self.client.patch(f'/api/articles/{created_id}/', {'title':'Hijack'}, content_type='application/json', HTTP_ACCEPT='application/json')
         self.assertEqual(denied.status_code, 403)
+
+    def test_signed_in_reader_can_save_and_remove_an_article(self):
+        self.client.force_login(self.user)
+        save_url = f'/news/{self.article.pk}/save/'
+
+        saved = self.client.post(save_url, {'next': f'/news/{self.article.pk}/'})
+        self.assertEqual(saved.status_code, 302)
+        self.assertEqual(saved.url, f'/news/{self.article.pk}/')
+        self.assertTrue(self.article.saved_by.filter(pk=self.user.pk).exists())
+        saved_list = self.client.get('/news/saved/')
+        self.assertEqual(saved_list.status_code, 200)
+        self.assertEqual([article.pk for article in saved_list.context['articles']], [self.article.pk])
+
+        removed = self.client.post(save_url, {'next': f'/news/{self.article.pk}/'})
+        self.assertEqual(removed.status_code, 302)
+        self.assertFalse(self.article.saved_by.filter(pk=self.user.pk).exists())
+
+    def test_saved_news_are_private_to_the_authenticated_reader(self):
+        self.article.saved_by.add(self.user)
+        other_reader = get_user_model().objects.create_user(username='private_reader', password='StrongTestPass!293')
+        self.client.force_login(other_reader)
+
+        response = self.client.get('/news/saved/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['articles']), 0)
+
+    def test_anonymous_reader_cannot_open_or_change_saved_news(self):
+        saved_list = self.client.get('/news/saved/')
+        self.assertEqual(saved_list.status_code, 302)
+        self.client.post(f'/news/{self.article.pk}/save/')
+        self.assertFalse(self.article.saved_by.exists())
+
+    def test_save_toggle_rejects_external_redirects(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(f'/news/{self.article.pk}/save/', {'next': 'https://example.org/'})
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, f'/news/{self.article.pk}/')

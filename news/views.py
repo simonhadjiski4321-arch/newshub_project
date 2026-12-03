@@ -4,7 +4,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.generic import CreateView, UpdateView, DeleteView
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
 
 from catalog.models import Category, Tag
 from comments.forms import CommentForm
@@ -50,7 +51,36 @@ def article_detail(request, article_id):
             return redirect(request.path)
     comments = article.comments.filter(parent_comment__isnull=True).select_related("user").prefetch_related("replies__user")
     related = Article.objects.filter(Q(category=article.category) | Q(tags__in=article.tags.all())).exclude(pk=article.pk).distinct().select_related("category").prefetch_related("tags").order_by("-created_at")[:3]
-    return render(request, "news/article_detail.html", {"article": article, "form": form, "comments": comments, "related_articles": related})
+    is_saved = request.user.is_authenticated and article.saved_by.filter(pk=request.user.pk).exists()
+    return render(request, "news/article_detail.html", {"article": article, "form": form, "comments": comments, "related_articles": related, "is_saved": is_saved})
+
+
+class SavedArticlesView(LoginRequiredMixin, ListView):
+    template_name = "news/saved_articles.html"
+    context_object_name = "articles"
+    paginate_by = 10
+
+    def get_queryset(self):
+        return self.request.user.saved_articles.select_related("category", "owner").prefetch_related("tags")
+
+
+class ArticleSaveToggleView(LoginRequiredMixin, View):
+    def post(self, request, article_id):
+        article = get_object_or_404(Article, pk=article_id)
+        saved = article.saved_by.filter(pk=request.user.pk).exists()
+        if saved:
+            article.saved_by.remove(request.user)
+        else:
+            article.saved_by.add(request.user)
+
+        next_url = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            next_url = reverse("news:article_detail", kwargs={"article_id": article.pk})
+        return redirect(next_url)
 
 
 class OwnerOrModeratorQuerysetMixin:

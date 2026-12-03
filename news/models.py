@@ -31,6 +31,12 @@ class Article(models.Model):
         related_name="articles",
         verbose_name="Тагове",
     )
+    saved_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="saved_articles",
+        verbose_name="Запазили потребители",
+    )
 
     class Meta:
         ordering = ["-created_at"]

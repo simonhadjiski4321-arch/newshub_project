@@ -3,6 +3,13 @@
 {% block title %}{{ article.title }} | NewsHub{% endblock %}
 {% block content %}
 <p><a href="{% url 'news:article_list' %}">← Към новините</a></p>
+{% if user.is_authenticated %}
+    <form method="post" action="{% url 'news:article_save_toggle' article.id %}" class="panel">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit">{% if is_saved %}Премахни от запазени{% else %}Запази новината{% endif %}</button>
+    </form>
+{% endif %}
 <article class="article-detail">
     <h1>{{ article.title }}</h1>
     {% if article.image %}<img class="article-image" src="{{ article.image.url }}" alt="Снимка към новината: {{ article.title }}">{% endif %}

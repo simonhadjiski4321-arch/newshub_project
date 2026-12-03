@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Запазени новини | NewsHub{% endblock %}
+{% block content %}
+<section class="panel">
+    <h1>Запазени новини</h1>
+    {% for article in articles %}
+        {% include "partials/article_card.html" with article=article %}
+    {% empty %}
+        <p>Още нямаш запазени новини. Отвори новина и избери „Запази новината“.</p>
+    {% endfor %}
+    {% if is_paginated %}
+        <nav aria-label="Страници със запазени новини" class="pagination">
+            {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← Предишни</a>{% endif %}
+            <span>Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Следващи →</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}
