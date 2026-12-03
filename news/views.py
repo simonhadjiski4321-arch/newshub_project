@@ -51,8 +51,22 @@ def article_detail(request, article_id):
             return redirect(request.path)
     comments = article.comments.filter(parent_comment__isnull=True).select_related("user").prefetch_related("replies__user")
     related = Article.objects.filter(Q(category=article.category) | Q(tags__in=article.tags.all())).exclude(pk=article.pk).distinct().select_related("category").prefetch_related("tags").order_by("-created_at")[:3]
-    is_saved = request.user.is_authenticated and article.saved_by.filter(pk=request.user.pk).exists()
-    return render(request, "news/article_detail.html", {"article": article, "form": form, "comments": comments, "related_articles": related, "is_saved": is_saved})
+    is_authenticated = request.user.is_authenticated
+    is_owner_or_moderator = is_authenticated and (
+        request.user.is_superuser
+        or article.owner_id == request.user.pk
+        or request.user.groups.filter(name="Moderators").exists()
+    )
+    is_saved = is_authenticated and article.saved_by.filter(pk=request.user.pk).exists()
+    return render(request, "news/article_detail.html", {
+        "article": article,
+        "form": form,
+        "comments": comments,
+        "related_articles": related,
+        "is_saved": is_saved,
+        "can_edit_article": is_owner_or_moderator and request.user.has_perm("news.change_article"),
+        "can_delete_article": is_owner_or_moderator and request.user.has_perm("news.delete_article"),
+    })
 
 
 class SavedArticlesView(LoginRequiredMixin, ListView):

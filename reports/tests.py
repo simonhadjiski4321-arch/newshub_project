@@ -68,3 +68,17 @@ class ReportRequirementTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['page_obj'].paginator.count, 11)
         self.assertEqual(len(response.context['reports']), 1)
+
+    def test_report_viewer_without_review_permission_has_no_review_link(self):
+        from django.contrib.auth.models import Group, Permission
+        viewer = get_user_model().objects.create_user(username='report_viewer', password='StrongTestPass!293')
+        group, _ = Group.objects.get_or_create(name='Report viewers')
+        view_permission = Permission.objects.get(content_type__app_label='reports', codename='view_report')
+        group.permissions.add(view_permission)
+        viewer.groups.add(group)
+        self.client.force_login(viewer)
+
+        response = self.client.get('/reports/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, f'/reports/{self.report.pk}/review/')

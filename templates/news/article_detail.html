@@ -18,19 +18,21 @@
     <p>Брой думи: {{ article.content|word_count }} · Време за четене: {{ article.content|reading_time }}</p>
     <p>Тагове: {% for tag in article.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}няма{% endfor %}</p>
 </article>
-{% if user.is_authenticated %}
-    {% if user.is_superuser or article.owner_id == user.id or perms.news.change_article %}
-    <section class="panel"><a href="{% url 'news:article_update' article.id %}">Редактирай новината</a> | <a href="{% url 'news:article_delete' article.id %}">Изтрий новината</a></section>
-    {% endif %}
+{% if can_edit_article or can_delete_article %}
+    <section class="panel">
+        {% if can_edit_article %}<a href="{% url 'news:article_update' article.id %}">Редактирай новината</a>{% endif %}
+        {% if can_edit_article and can_delete_article %} | {% endif %}
+        {% if can_delete_article %}<a href="{% url 'news:article_delete' article.id %}">Изтрий новината</a>{% endif %}
+    </section>
 {% endif %}
 {% if user.is_authenticated %}<p><a href="{% url 'reports:report_create' 'article' article.id %}">Подай сигнал за новината</a></p>{% endif %}
 {% if related_articles %}<section class="related-articles"><h2>Свързани новини</h2>{% for article in related_articles %}{% include "partials/article_card.html" with article=article %}{% endfor %}</section>{% endif %}
 <section class="panel comments-section"><h2>Коментари</h2>
 {% for comment in comments %}<div><strong>{{ comment.author_name }}</strong> <small>{{ comment.created_at|date:"d.m.Y H:i" }}</small><p>{{ comment.content|linebreaks }}</p>
-{% if user.is_authenticated and comment.user_id == user.id or perms.reports.review_report %}<p><a href="{% url 'comments:comment_update' comment.id %}">Редактирай</a> | <a href="{% url 'comments:comment_delete' comment.id %}">Изтрий</a></p>{% endif %}
+{% if user.is_authenticated %}{% if user.is_superuser or comment.user_id == user.id or perms.reports.review_report %}<p>{% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' comment.id %}">Редактирай</a>{% endif %}{% if perms.comments.change_comment and perms.comments.delete_comment %} | {% endif %}{% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' comment.id %}">Изтрий</a>{% endif %}</p>{% endif %}{% endif %}
 {% if user.is_authenticated %}<a href="{% url 'reports:report_create' 'comment' comment.id %}">Подай сигнал</a>{% endif %}
 {% for reply in comment.replies.all %}<div class="panel reply"><strong>{{ reply.author_name }}</strong> <small>{{ reply.created_at|date:"d.m.Y H:i" }}</small><p>{{ reply.content|linebreaks }}</p>
-{% if user.is_authenticated and reply.user_id == user.id or perms.reports.review_report %}<p><a href="{% url 'comments:comment_update' reply.id %}">Редактирай</a> | <a href="{% url 'comments:comment_delete' reply.id %}">Изтрий</a></p>{% endif %}
+{% if user.is_authenticated %}{% if user.is_superuser or reply.user_id == user.id or perms.reports.review_report %}<p>{% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' reply.id %}">Редактирай</a>{% endif %}{% if perms.comments.change_comment and perms.comments.delete_comment %} | {% endif %}{% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' reply.id %}">Изтрий</a>{% endif %}</p>{% endif %}{% endif %}
 {% if user.is_authenticated %}<a href="{% url 'reports:report_create' 'comment' reply.id %}">Подай сигнал</a>{% endif %}</div>{% endfor %}
 {% if user.is_authenticated %}<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="parent_comment_id" value="{{ comment.id }}"><h3>Отговори на {{ comment.author_name }}</h3>{{ form.as_p }}<button type="submit">Изпрати отговор</button></form>{% endif %}</div>
 {% empty %}<p>Все още няма коментари.</p>{% endfor %}</section>

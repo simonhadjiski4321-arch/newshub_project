@@ -57,3 +57,21 @@ class CatalogRequirementTests(TestCase):
         deleted = self.client.post(f'/catalog/tags/{tag.pk}/delete/')
         self.assertEqual(deleted.status_code, 302)
         self.assertFalse(Tag.objects.filter(pk=tag.pk).exists())
+
+    def test_catalog_crud_links_are_hidden_without_permissions(self):
+        user = get_user_model().objects.create_user(
+            username='catalogreader', password='StrongTestPass!293'
+        )
+        category = Category.objects.create(name='Visible category')
+        tag = Tag.objects.create(name='Visible tag')
+        self.client.force_login(user)
+
+        categories = self.client.get('/catalog/categories/')
+        tags = self.client.get('/catalog/tags/')
+
+        self.assertNotContains(categories, f'/catalog/categories/create/')
+        self.assertNotContains(categories, f'/catalog/categories/{category.pk}/edit/')
+        self.assertNotContains(categories, f'/catalog/categories/{category.pk}/delete/')
+        self.assertNotContains(tags, '/catalog/tags/create/')
+        self.assertNotContains(tags, f'/catalog/tags/{tag.pk}/edit/')
+        self.assertNotContains(tags, f'/catalog/tags/{tag.pk}/delete/')

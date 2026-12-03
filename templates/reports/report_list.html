@@ -31,7 +31,7 @@
             {% if report.article %}<p>Новина: {{ report.article.title }}</p>{% endif %}
             {% if report.comment %}<p>Коментар към новина #{{ report.comment.article_id }}</p>{% endif %}
             <p>Подател: {{ report.reporter.username }}</p>
-            <a href="{% url 'reports:report_review' report.id %}">Прегледай</a>
+            {% if perms.reports.review_report %}<a href="{% url 'reports:report_review' report.id %}">Прегледай</a>{% endif %}
         </article>
     {% empty %}
         <p>Няма подадени сигнали.</p>

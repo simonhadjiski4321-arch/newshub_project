@@ -2,7 +2,7 @@
     <a class="brand" href="{% url 'news:article_list' %}">NewsHub</a>
     <a href="{% url 'news:article_list' %}">Новини</a>
     <a href="{% url 'news:article_latest' %}">Последни новини</a>
-    {% if user.is_authenticated %}
+    {% if perms.news.add_article %}
         <a href="{% url 'news:article_create' %}">Добави новина</a>
     {% endif %}
     <a href="{% url 'catalog:category_list' %}">Категории</a>

@@ -5,14 +5,13 @@
 {% block content %}
 <section class="panel">
     <h1>Категории</h1>
-    <p><a href="{% url 'catalog:category_create' %}">Добави категория</a></p>
+    {% if perms.catalog.add_category %}<p><a href="{% url 'catalog:category_create' %}">Добави категория</a></p>{% endif %}
     {% for category in categories %}
         <article class="panel">
             <h2>{{ category.name }}</h2>
             {% if category.description %}<p>{{ category.description }}</p>{% endif %}
-            <a href="{% url 'catalog:category_update' category.id %}">Редактирай</a>
-            |
-            <a href="{% url 'catalog:category_delete' category.id %}">Изтрий</a>
+            {% if perms.catalog.change_category %}<a href="{% url 'catalog:category_update' category.id %}">Редактирай</a>{% endif %}
+            {% if perms.catalog.delete_category %}<a href="{% url 'catalog:category_delete' category.id %}">Изтрий</a>{% endif %}
         </article>
     {% empty %}
         <p>Все още няма категории.</p>

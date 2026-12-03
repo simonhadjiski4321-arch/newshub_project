@@ -37,3 +37,15 @@ class AccountRequirementTests(TestCase):
         moderator = Group.objects.get(name='Moderators')
         self.assertFalse(contributor.permissions.filter(codename='review_report').exists())
         self.assertTrue(moderator.permissions.filter(codename='review_report').exists())
+
+    def test_navigation_hides_write_links_without_permissions(self):
+        user = get_user_model().objects.create_user(
+            username='read_only', password='StrongTestPass!293'
+        )
+        self.client.force_login(user)
+
+        response = self.client.get('/news/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'href="/news/create/"')
+        self.assertNotContains(response, 'href="/reports/"')

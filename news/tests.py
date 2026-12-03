@@ -98,3 +98,14 @@ class NewsRequirementTests(TestCase):
 
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.url, f'/news/{self.article.pk}/')
+
+    def test_article_management_links_are_hidden_from_unprivileged_reader(self):
+        reader = get_user_model().objects.create_user(
+            username='article_reader', password='StrongTestPass!293'
+        )
+        self.client.force_login(reader)
+
+        response = self.client.get(f'/news/{self.article.pk}/')
+
+        self.assertNotContains(response, f'/news/{self.article.pk}/edit/')
+        self.assertNotContains(response, f'/news/{self.article.pk}/delete/')
