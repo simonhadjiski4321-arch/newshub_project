@@ -1,11 +1,18 @@
 from django import forms
 from django.contrib.auth import get_user_model
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.core.exceptions import ValidationError
 
 from .models import UserProfile
 
 User = get_user_model()
+
+
+class LoginForm(AuthenticationForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["username"].widget.attrs["placeholder"] = "Потребителско име"
+        self.fields["password"].widget.attrs["placeholder"] = "Парола"
 
 
 class RegisterForm(UserCreationForm):
@@ -26,6 +33,15 @@ class RegisterForm(UserCreationForm):
                 "unique": "Това потребителско име вече е заето.",
             },
         }
+        widgets = {
+            "username": forms.TextInput(attrs={"placeholder": "Избери потребителско име"}),
+            "email": forms.EmailInput(attrs={"placeholder": "name@example.com"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password1"].widget.attrs["placeholder"] = "Създай парола"
+        self.fields["password2"].widget.attrs["placeholder"] = "Въведи паролата отново"
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -46,7 +62,10 @@ class ProfileForm(forms.ModelForm):
             "bio": "Кратко описание, до 500 символа.",
             "interests": "Избери категории, които те интересуват.",
         }
-        widgets = {"bio": forms.Textarea(attrs={"rows": 4, "maxlength": 500})}
+        widgets = {"bio": forms.Textarea(attrs={
+            "rows": 4, "maxlength": 500,
+            "placeholder": "Сподели накратко какви теми те интересуват...",
+        })}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

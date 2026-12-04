@@ -38,7 +38,8 @@ class ArticleForm(forms.ModelForm):
             "category": {"required": "Моля, избери категория."},
         }
         widgets = {
-            "content": forms.Textarea(attrs={"rows": 6}),
+            "title": forms.TextInput(attrs={"placeholder": "Например: Нов проект в града"}),
+            "content": forms.Textarea(attrs={"rows": 6, "placeholder": "Опиши новината подробно..."}),
             "image": forms.ClearableFileInput(attrs={"accept": "image/*"}),
         }
 

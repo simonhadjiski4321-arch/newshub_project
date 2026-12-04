@@ -12,5 +12,5 @@ urlpatterns = [
     path("async-feed/", views.async_article_feed, name="async_article_feed"),
     path("<int:article_id>/edit/", views.ArticleUpdateView.as_view(), name="article_update"),
     path("<int:article_id>/delete/", views.ArticleDeleteView.as_view(), name="article_delete"),
-    path("<int:article_id>/", views.article_detail, name="article_detail"),
+    path("<int:article_id>/", views.ArticleDetailView.as_view(), name="article_detail"),
 ]

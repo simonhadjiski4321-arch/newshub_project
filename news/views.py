@@ -2,10 +2,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMix
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView, View
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView, View
 
 from catalog.models import Category, Tag
 from comments.forms import CommentForm
@@ -17,53 +17,69 @@ from .tasks import record_article_view
 ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "title", "popular": "-view_count"}
 
 
-def article_detail(request, article_id):
-    article = get_object_or_404(Article.objects.select_related("category", "owner").prefetch_related("tags"), pk=article_id)
-    if request.method == "GET":
-        record_article_view.delay(article.pk)
-    form = CommentForm(request.POST or None)
-    if request.user.is_authenticated:
-        form.instance.author_name = request.user.get_full_name().strip() or request.user.get_username()
-        form.instance.user = request.user
-    if request.method == "POST" and request.user.is_authenticated and form.is_valid():
-        comment = form.save(commit=False)
-        comment.article, comment.user = article, request.user
-        comment.author_name = request.user.get_full_name().strip() or request.user.get_username()
-        parent_id = _positive_id(request.POST.get("parent_comment_id"))
-        raw_parent_id = request.POST.get("parent_comment_id", "")
-        if raw_parent_id and not parent_id:
-            form.add_error(None, "Невалиден коментар за отговор.")
-            parent_id = None
-        if parent_id:
-            comment.parent_comment = get_object_or_404(Comment, pk=parent_id, article=article)
-        try:
-            if form.errors:
-                raise ValidationError("Провери въведените данни.")
-            comment.full_clean()
-        except ValidationError as error:
+class ArticleDetailView(DetailView):
+    model = Article
+    queryset = Article.objects.select_related("category", "owner").prefetch_related("tags")
+    template_name = "news/article_detail.html"
+    context_object_name = "article"
+    pk_url_kwarg = "article_id"
+
+    def get(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        record_article_view.delay(self.object.pk)
+        return self.render_to_response(self.get_context_data())
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = CommentForm(request.POST)
+        if request.user.is_authenticated:
+            form.instance.author_name = request.user.get_full_name().strip() or request.user.get_username()
+            form.instance.user = request.user
+        if request.user.is_authenticated and form.is_valid():
+            comment = form.save(commit=False)
+            comment.article, comment.user = self.object, request.user
+            comment.author_name = request.user.get_full_name().strip() or request.user.get_username()
+            parent_id = _positive_id(request.POST.get("parent_comment_id"))
+            raw_parent_id = request.POST.get("parent_comment_id", "")
+            if raw_parent_id and not parent_id:
+                form.add_error(None, "Невалиден коментар за отговор.")
+            elif parent_id:
+                comment.parent_comment = get_object_or_404(
+                    Comment, pk=parent_id, article=self.object
+                )
             if not form.errors:
-                form.add_error(None, error)
-        else:
-            comment.save()
-            return redirect(request.path)
-    comments = article.comments.filter(parent_comment__isnull=True).select_related("user").prefetch_related("replies__user")
-    related = Article.objects.filter(Q(category=article.category) | Q(tags__in=article.tags.all())).exclude(pk=article.pk).distinct().select_related("category").prefetch_related("tags").order_by("-created_at")[:3]
-    is_authenticated = request.user.is_authenticated
-    is_owner_or_moderator = is_authenticated and (
-        request.user.is_superuser
-        or article.owner_id == request.user.pk
-        or request.user.groups.filter(name="Moderators").exists()
-    )
-    is_saved = is_authenticated and article.saved_by.filter(pk=request.user.pk).exists()
-    return render(request, "news/article_detail.html", {
-        "article": article,
-        "form": form,
-        "comments": comments,
-        "related_articles": related,
-        "is_saved": is_saved,
-        "can_edit_article": is_owner_or_moderator and request.user.has_perm("news.change_article"),
-        "can_delete_article": is_owner_or_moderator and request.user.has_perm("news.delete_article"),
-    })
+                try:
+                    comment.full_clean()
+                except ValidationError as error:
+                    form.add_error(None, error)
+                else:
+                    comment.save()
+                    return redirect(request.path)
+        return self.render_to_response(self.get_context_data(form=form))
+
+    def get_context_data(self, **kwargs):
+        form = kwargs.pop("form", None) or CommentForm()
+        context = super().get_context_data(**kwargs)
+        user = self.request.user
+        is_authenticated = user.is_authenticated
+        is_owner_or_moderator = is_authenticated and (
+            user.is_superuser
+            or self.object.owner_id == user.pk
+            or user.groups.filter(name="Moderators").exists()
+        )
+        context.update({
+            "form": form,
+            "comments": self.object.comments.filter(parent_comment__isnull=True)
+                .select_related("user").prefetch_related("replies__user"),
+            "related_articles": Article.objects.filter(
+                Q(category=self.object.category) | Q(tags__in=self.object.tags.all())
+            ).exclude(pk=self.object.pk).distinct().select_related("category")
+                .prefetch_related("tags").order_by("-created_at")[:3],
+            "is_saved": is_authenticated and self.object.saved_by.filter(pk=user.pk).exists(),
+            "can_edit_article": is_owner_or_moderator and user.has_perm("news.change_article"),
+            "can_delete_article": is_owner_or_moderator and user.has_perm("news.delete_article"),
+        })
+        return context
 
 
 class SavedArticlesView(LoginRequiredMixin, ListView):

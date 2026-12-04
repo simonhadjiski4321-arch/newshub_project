@@ -15,7 +15,12 @@ class ReportForm(forms.ModelForm):
         error_messages = {
             "reason": {"required": "Моля, избери причина за сигнала."},
         }
-        widgets = {"details": forms.Textarea(attrs={"rows": 4, "maxlength": 1000})}
+        widgets = {
+            "details": forms.Textarea(attrs={
+                "rows": 4, "maxlength": 1000,
+                "placeholder": "Опиши какво се е случило и добави полезен контекст...",
+            }),
+        }
 
 
 class ReportModerationForm(forms.ModelForm):
@@ -23,4 +28,7 @@ class ReportModerationForm(forms.ModelForm):
         model = Report
         fields = ["status", "moderator_notes"]
         labels = {"status": "Решение", "moderator_notes": "Бележка"}
-        widgets = {"moderator_notes": forms.Textarea(attrs={"rows": 4, "maxlength": 1000})}
+        widgets = {"moderator_notes": forms.Textarea(attrs={
+            "rows": 4, "maxlength": 1000,
+            "placeholder": "Добави бележка за предприетото действие...",
+        })}

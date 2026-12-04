@@ -12,6 +12,10 @@ class CategoryForm(forms.ModelForm):
             "name": "Въведи уникално име за категорията.",
             "description": "Описанието не е задължително.",
         }
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": "Например: Технологии"}),
+            "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Кратко описание на категорията..."}),
+        }
         error_messages = {
             "name": {
                 "required": "Моля, въведи име на категорията.",
@@ -40,6 +44,7 @@ class TagForm(forms.ModelForm):
         model = Tag
         fields = ["name"]
         help_texts = {"name": "Въведи уникално име за тага."}
+        widgets = {"name": forms.TextInput(attrs={"placeholder": "Например: Наука"})}
         error_messages = {
             "name": {
                 "required": "Моля, въведи име на тага.",

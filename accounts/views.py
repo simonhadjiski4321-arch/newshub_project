@@ -5,7 +5,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.urls import reverse_lazy
 from django.views.generic import FormView, TemplateView, UpdateView
 
-from .forms import ProfileForm, RegisterForm
+from .forms import LoginForm, ProfileForm, RegisterForm
 from .models import UserProfile
 
 User = get_user_model()
@@ -27,6 +27,7 @@ class RegisterView(FormView):
 
 class UserLoginView(LoginView):
     template_name = "accounts/login.html"
+    form_class = LoginForm
     redirect_authenticated_user = True
 
 

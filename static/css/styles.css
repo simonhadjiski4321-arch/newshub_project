@@ -157,9 +157,45 @@ main > nav.panel {
 }
 
 footer {
-    padding: 20px;
+    margin-top: 40px;
+    padding: 28px max(20px, calc((100% - 1100px) / 2));
     color: #666;
-    text-align: center;
+    background: #f3f6f9;
+}
+
+.footer-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+}
+
+.footer-brand {
+    color: #123b5d;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.footer-about p {
+    margin: 8px 0;
+}
+
+.footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+}
+
+.footer-links a {
+    color: #1769aa;
+}
+
+.footer-copyright {
+    margin: 22px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #dce3e9;
+    font-size: 0.9rem;
 }
 
 @media (max-width: 600px) {
@@ -168,6 +204,11 @@ footer {
         align-items: flex-start;
         gap: 12px;
         padding: 16px 20px;
+    }
+
+    .footer-content {
+        flex-direction: column;
+        gap: 16px;
     }
 
     header .brand {
