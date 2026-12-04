@@ -163,7 +163,7 @@ def _positive_id(value):
         parsed = int(value)
     except (TypeError, ValueError):
         return ""
-    return str(parsed) if parsed > 0 else ""
+    return str(parsed) if 0 < parsed < 2**63 else ""
 
 class ArticleListView(ListView):
     model = Article

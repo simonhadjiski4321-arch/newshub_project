@@ -85,9 +85,15 @@ class NewsRequirementTests(TestCase):
         self.assertEqual(denied_delete.status_code, 403)
 
     def test_article_list_ignores_non_numeric_filters(self):
-        response = self.client.get('/news/?category=abc&tag=nope')
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, self.article.title)
+        for query in (
+            'category=abc&tag=nope',
+            'category=99999999999999999999',
+            'tag=99999999999999999999',
+        ):
+            with self.subTest(query=query):
+                response = self.client.get(f'/news/?{query}')
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, self.article.title)
 
     def test_non_numeric_parent_comment_id_shows_form_error(self):
         self.client.force_login(self.user)
