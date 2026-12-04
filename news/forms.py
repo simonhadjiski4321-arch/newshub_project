@@ -14,11 +14,10 @@ class ArticleForm(forms.ModelForm):
 
     class Meta:
         model = Article
-        fields = ["title", "content", "author_name", "category", "tags", "image"]
+        fields = ["title", "content", "category", "tags", "image"]
         labels = {
             "title": "Заглавие",
             "content": "Съдържание",
-            "author_name": "Автор",
             "category": "Категория",
             "tags": "Тагове",
             "image": "Снимка към новината",
@@ -26,7 +25,6 @@ class ArticleForm(forms.ModelForm):
         help_texts = {
             "title": "Въведи кратко и ясно заглавие.",
             "content": "Напиши съдържанието на новината.",
-            "author_name": "Името може да е до 80 символа.",
             "category": "Избери категория за новината.",
             "tags": "Можеш да избереш повече от един таг.",
             "image": "Избери изображение (JPG, PNG или WEBP). Полето не е задължително.",
@@ -37,10 +35,6 @@ class ArticleForm(forms.ModelForm):
                 "max_length": "Заглавието може да е до 200 символа.",
             },
             "content": {"required": "Моля, въведи съдържанието."},
-            "author_name": {
-                "required": "Моля, въведи името на автора.",
-                "max_length": "Името може да е до 80 символа.",
-            },
             "category": {"required": "Моля, избери категория."},
         }
         widgets = {
@@ -58,12 +52,6 @@ class ArticleForm(forms.ModelForm):
         value = self.cleaned_data["content"].strip()
         if not value:
             raise ValidationError("Моля, въведи съдържанието на новината.")
-        return value
-
-    def clean_author_name(self):
-        value = self.cleaned_data["author_name"].strip()
-        if not value:
-            raise ValidationError("Моля, въведи името на автора.")
         return value
 
     def __init__(self, *args, **kwargs):

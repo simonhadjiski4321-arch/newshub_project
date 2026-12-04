@@ -27,7 +27,7 @@ NewsHub е приложение за новини с публичен катал
 - REST API: `GET/POST /api/articles/` и `GET/PATCH/DELETE /api/articles/<id>/`
 - Асинхронен JSON feed: `/news/async-feed/`
 - Celery задача във фонов режим увеличава броя преглеждания; списъкът може да се сортира по популярност
-- 45 Django теста за акаунти, CRUD, права за достъп, сигнали, API и модерация
+- 51 Django теста за акаунти, CRUD, права за достъп, сигнали, API и модерация
 - Собствени template filters, custom 404/500 страници, reusable partials и responsive стилизация
 
 ## Структура
@@ -126,10 +126,11 @@ python manage.py runserver
 ## Тестове
 
 ```powershell
+python manage.py collectstatic --noinput
 python manage.py test
 ```
 
-Проектът съдържа 45 Django теста за акаунти, CRUD, права за достъп, сигнали, API, модерация и запазени новини.
+Проектът съдържа 51 Django теста за акаунти, CRUD, права за достъп, сигнали, API, модерация и запазени новини.
 
 ## Деплой в Render
 

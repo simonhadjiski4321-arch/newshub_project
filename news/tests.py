@@ -22,8 +22,13 @@ class NewsRequirementTests(TestCase):
         self.assertEqual(self.client.get(f'/news/{self.article.pk}/edit/').status_code, 200)
     def test_other_user_cannot_edit_article(self):
         other = get_user_model().objects.create_user(username='other', password='StrongTestPass!293')
+        other.groups.add(Group.objects.get(name='Contributors'))
         self.client.force_login(other)
-        self.assertEqual(self.client.get(f'/news/{self.article.pk}/edit/').status_code, 403)
+        detail = self.client.get(f'/news/{self.article.pk}/')
+        self.assertNotContains(detail, f'/news/{self.article.pk}/edit/')
+        self.assertNotContains(detail, f'/news/{self.article.pk}/delete/')
+        self.assertEqual(self.client.get(f'/news/{self.article.pk}/edit/').status_code, 404)
+        self.assertEqual(self.client.get(f'/news/{self.article.pk}/delete/').status_code, 404)
     def test_async_feed_returns_json(self):
         response = self.client.get('/news/async-feed/')
         self.assertEqual(response.status_code, 200)
@@ -58,6 +63,39 @@ class NewsRequirementTests(TestCase):
         self.client.force_login(other)
         denied = self.client.patch(f'/api/articles/{created_id}/', {'title':'Hijack'}, content_type='application/json', HTTP_ACCEPT='application/json')
         self.assertEqual(denied.status_code, 403)
+
+    def test_article_api_write_requires_matching_permissions(self):
+        reader = get_user_model().objects.create_user(username='api_reader', password='StrongTestPass!293')
+        self.client.force_login(reader)
+        body = {'title':'Denied story','content':'API text','category':self.category.pk,'tags':[]}
+        denied_create = self.client.post('/api/articles/', body, content_type='application/json', HTTP_ACCEPT='application/json')
+        self.assertEqual(denied_create.status_code, 403)
+        owned_without_write_permissions = Article.objects.create(
+            title='Reader-owned story', content='API text', author_name=reader.username,
+            owner=reader, category=self.category,
+        )
+        denied_update = self.client.patch(
+            f'/api/articles/{owned_without_write_permissions.pk}/', {'title': 'Changed'},
+            content_type='application/json', HTTP_ACCEPT='application/json',
+        )
+        denied_delete = self.client.delete(
+            f'/api/articles/{owned_without_write_permissions.pk}/', HTTP_ACCEPT='application/json'
+        )
+        self.assertEqual(denied_update.status_code, 403)
+        self.assertEqual(denied_delete.status_code, 403)
+
+    def test_article_list_ignores_non_numeric_filters(self):
+        response = self.client.get('/news/?category=abc&tag=nope')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, self.article.title)
+
+    def test_non_numeric_parent_comment_id_shows_form_error(self):
+        self.client.force_login(self.user)
+        response = self.client.post(f'/news/{self.article.pk}/', {
+            'content': 'This is a comment', 'parent_comment_id': 'abc',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Невалиден коментар за отговор.')
 
     def test_signed_in_reader_can_save_and_remove_an_article(self):
         self.client.force_login(self.user)
@@ -109,3 +147,15 @@ class NewsRequirementTests(TestCase):
 
         self.assertNotContains(response, f'/news/{self.article.pk}/edit/')
         self.assertNotContains(response, f'/news/{self.article.pk}/delete/')
+
+    def test_article_form_does_not_accept_author_name(self):
+        from .forms import ArticleForm
+        self.assertNotIn('author_name', ArticleForm().fields)
+        self.client.force_login(self.user)
+        response = self.client.post('/news/create/', {
+            'title': 'Trusted author', 'content': 'Article content',
+            'author_name': 'Spoofed author', 'category': self.category.pk, 'tags': [],
+        })
+        self.assertEqual(response.status_code, 302)
+        created = Article.objects.get(title='Trusted author')
+        self.assertEqual(created.author_name, self.user.username)

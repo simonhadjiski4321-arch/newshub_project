@@ -1,7 +1,7 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
-from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -17,18 +17,6 @@ from .tasks import record_article_view
 ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "title", "popular": "-view_count"}
 
 
-def article_list(request):
-    categories, tags = Category.objects.all(), Tag.objects.all()
-    category_id, tag_id = request.GET.get("category", ""), request.GET.get("tag", "")
-    query, sort = request.GET.get("q", "").strip(), request.GET.get("sort", "newest")
-    articles = Article.objects.select_related("category", "owner").prefetch_related("tags")
-    if category_id: articles = articles.filter(category_id=category_id)
-    if tag_id: articles = articles.filter(tags__id=tag_id)
-    if query: articles = articles.filter(Q(title__icontains=query) | Q(content__icontains=query))
-    page_obj = Paginator(articles.order_by(ARTICLE_SORTS.get(sort, "-created_at")), 5).get_page(request.GET.get("page"))
-    return render(request, "news/article_list.html", {"articles": page_obj, "page_obj": page_obj, "categories": categories, "tags": tags, "query": query, "current_category": category_id, "current_tag": tag_id, "current_sort": sort if sort in ARTICLE_SORTS else "newest"})
-
-
 def article_detail(request, article_id):
     article = get_object_or_404(Article.objects.select_related("category", "owner").prefetch_related("tags"), pk=article_id)
     if request.method == "GET":
@@ -41,11 +29,20 @@ def article_detail(request, article_id):
         comment = form.save(commit=False)
         comment.article, comment.user = article, request.user
         comment.author_name = request.user.get_full_name().strip() or request.user.get_username()
-        parent_id = request.POST.get("parent_comment_id")
+        parent_id = _positive_id(request.POST.get("parent_comment_id"))
+        raw_parent_id = request.POST.get("parent_comment_id", "")
+        if raw_parent_id and not parent_id:
+            form.add_error(None, "Невалиден коментар за отговор.")
+            parent_id = None
         if parent_id:
             comment.parent_comment = get_object_or_404(Comment, pk=parent_id, article=article)
-        try: comment.full_clean()
-        except ValidationError as error: form.add_error(None, error)
+        try:
+            if form.errors:
+                raise ValidationError("Провери въведените данни.")
+            comment.full_clean()
+        except ValidationError as error:
+            if not form.errors:
+                form.add_error(None, error)
         else:
             comment.save()
             return redirect(request.path)
@@ -111,6 +108,15 @@ class ArticleCreateView(LoginRequiredMixin, PermissionRequiredMixin, CreateView)
     template_name = "news/article_form.html"
     permission_required = "news.add_article"
     extra_context = {"form_title": "Добави новина", "button_text": "Запази новината"}
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        instance = kwargs.get("instance") or Article()
+        kwargs["instance"] = instance
+        instance.author_name = (
+            self.request.user.get_full_name().strip()
+            or self.request.user.get_username()
+        )
+        return kwargs
     def form_valid(self, form):
         form.instance.owner = self.request.user
         form.instance.author_name = self.request.user.get_full_name().strip() or self.request.user.get_username()
@@ -136,11 +142,12 @@ class ArticleDeleteView(LoginRequiredMixin, PermissionRequiredMixin, OwnerOrMode
     success_url = "/news/"
 
 
-def article_latest(request):
-    articles = Article.objects.order_by("-created_at")[:3]
-    return render(request, "news/article_latest.html", {"articles": articles})
-from django.http import JsonResponse
-from django.views.generic import ListView
+def _positive_id(value):
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        return ""
+    return str(parsed) if parsed > 0 else ""
 
 class ArticleListView(ListView):
     model = Article
@@ -148,13 +155,13 @@ class ArticleListView(ListView):
     context_object_name = "articles"
     paginate_by = 5
     def get_queryset(self):
-        self.category_id = self.request.GET.get("category", "")
-        self.tag_id = self.request.GET.get("tag", "")
+        self.category_id = _positive_id(self.request.GET.get("category", ""))
+        self.tag_id = _positive_id(self.request.GET.get("tag", ""))
         self.query = self.request.GET.get("q", "").strip()
         self.sort = self.request.GET.get("sort", "newest")
         qs = Article.objects.select_related("category", "owner").prefetch_related("tags")
-        if self.category_id: qs = qs.filter(category_id=self.category_id)
-        if self.tag_id: qs = qs.filter(tags__id=self.tag_id)
+        if self.category_id: qs = qs.filter(category_id=int(self.category_id))
+        if self.tag_id: qs = qs.filter(tags__id=int(self.tag_id))
         if self.query: qs = qs.filter(Q(title__icontains=self.query) | Q(content__icontains=self.query))
         return qs.order_by(ARTICLE_SORTS.get(self.sort, "-created_at"))
     def get_context_data(self, **kwargs):

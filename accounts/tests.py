@@ -37,6 +37,11 @@ class AccountRequirementTests(TestCase):
         moderator = Group.objects.get(name='Moderators')
         self.assertFalse(contributor.permissions.filter(codename='review_report').exists())
         self.assertTrue(moderator.permissions.filter(codename='review_report').exists())
+        self.assertTrue(contributor.permissions.filter(codename='add_article').exists())
+        self.assertFalse(contributor.permissions.filter(content_type__app_label='catalog', codename__in={
+            'add_category', 'change_category', 'delete_category',
+            'add_tag', 'change_tag', 'delete_tag',
+        }).exists())
 
     def test_navigation_hides_write_links_without_permissions(self):
         user = get_user_model().objects.create_user(
