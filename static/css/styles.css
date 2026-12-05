@@ -13,8 +13,8 @@ header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
-    padding: 14px 4%;
+    gap: 12px;
+    padding: 12px 3%;
     background: #17324d;
 }
 
@@ -34,7 +34,7 @@ header .brand {
 
 header .brand img {
     display: block;
-    width: 150px;
+    width: 190px;
     max-height: 48px;
     object-fit: contain;
 }
@@ -223,7 +223,7 @@ footer {
     }
 
     header .brand img {
-        width: 160px;
+        width: 180px;
     }
 
     main {
