@@ -1,0 +1,21 @@
+{% load news_extras %}
+<article class="home-article-card">
+    {% if article.image %}
+        <a class="home-article-image" href="{% url 'news:article_detail' article.id %}" aria-label="Отвори: {{ article.title }}">
+            <img src="{{ article.image.url }}" alt="Снимка към новината: {{ article.title }}">
+        </a>
+    {% else %}
+        <a class="home-article-image home-article-image-placeholder" href="{% url 'news:article_detail' article.id %}" aria-label="Отвори: {{ article.title }}">
+            <span>NewsHub</span>
+        </a>
+    {% endif %}
+    <div class="home-article-body">
+        <span class="home-article-category">{{ article.category.name }}</span>
+        <h2><a href="{% url 'news:article_detail' article.id %}">{{ article.title }}</a></h2>
+        <p class="home-article-excerpt">{{ article.content|truncatewords:22 }}</p>
+        <div class="home-article-meta">
+            <span>{{ article.author_name }} · {{ article.created_at|date:"j F Y" }} · {{ article.content|reading_time }} четене</span>
+            <a href="{% url 'news:article_detail' article.id %}">Прочети →</a>
+        </div>
+    </div>
+</article>

@@ -37,6 +37,13 @@ class Article(models.Model):
         related_name="saved_articles",
         verbose_name="Запазили потребители",
     )
+    liked_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="liked_articles",
+        through="ArticleLike",
+        verbose_name="Харесали потребители",
+    )
 
     class Meta:
         ordering = ["-created_at"]
@@ -71,3 +78,33 @@ class Article(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class ArticleLike(models.Model):
+    article = models.ForeignKey(
+        Article,
+        on_delete=models.CASCADE,
+        related_name="likes",
+        verbose_name="Новина",
+    )
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="article_like_records",
+        verbose_name="Потребител",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата на харесване")
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "харесване на новина"
+        verbose_name_plural = "харесвания на новини"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["article", "user"],
+                name="news_article_like_once",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} харесва {self.article}"

@@ -9,7 +9,8 @@
 </head>
 <body>
     {% include "partials/header.html" %}
-    <main>
+    {% include "partials/monthly_thought.html" %}
+    <main class="{% block main_class %}{% endblock %}">
         {% include "partials/messages.html" %}
         {% block content %}{% endblock %}
     </main>

@@ -1,6 +1,6 @@
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -10,6 +10,7 @@ from django.views.generic import CreateView, DeleteView, DetailView, ListView, U
 from catalog.models import Category, Tag
 from comments.forms import CommentForm
 from comments.models import Comment
+from .context_processors import MONTH_NAMES
 from .forms import ArticleForm
 from .models import Article
 from .tasks import record_article_view
@@ -19,7 +20,11 @@ ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "titl
 
 class ArticleDetailView(DetailView):
     model = Article
-    queryset = Article.objects.select_related("category", "owner").prefetch_related("tags")
+    queryset = (
+        Article.objects.select_related("category", "owner")
+        .prefetch_related("tags")
+        .annotate(like_count=Count("liked_by", distinct=True))
+    )
     template_name = "news/article_detail.html"
     context_object_name = "article"
     pk_url_kwarg = "article_id"
@@ -69,13 +74,16 @@ class ArticleDetailView(DetailView):
         )
         context.update({
             "form": form,
+            "reply_to_id": _positive_id(self.request.POST.get("parent_comment_id", "")),
             "comments": self.object.comments.filter(parent_comment__isnull=True)
                 .select_related("user").prefetch_related("replies__user"),
+            "comment_count": self.object.comments.count(),
             "related_articles": Article.objects.filter(
                 Q(category=self.object.category) | Q(tags__in=self.object.tags.all())
             ).exclude(pk=self.object.pk).distinct().select_related("category")
                 .prefetch_related("tags").order_by("-created_at")[:3],
             "is_saved": is_authenticated and self.object.saved_by.filter(pk=user.pk).exists(),
+            "is_liked": is_authenticated and self.object.liked_by.filter(pk=user.pk).exists(),
             "can_edit_article": is_owner_or_moderator and user.has_perm("news.change_article"),
             "can_delete_article": is_owner_or_moderator and user.has_perm("news.delete_article"),
         })
@@ -99,6 +107,25 @@ class ArticleSaveToggleView(LoginRequiredMixin, View):
             article.saved_by.remove(request.user)
         else:
             article.saved_by.add(request.user)
+
+        next_url = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            next_url = reverse("news:article_detail", kwargs={"article_id": article.pk})
+        return redirect(next_url)
+
+
+class ArticleLikeToggleView(LoginRequiredMixin, View):
+    def post(self, request, article_id):
+        article = get_object_or_404(Article, pk=article_id)
+        if article.liked_by.filter(pk=request.user.pk).exists():
+            article.liked_by.remove(request.user)
+        else:
+            # The through model's unique constraint prevents duplicate likes.
+            article.liked_by.add(request.user)
 
         next_url = request.POST.get("next", "")
         if not url_has_allowed_host_and_scheme(
@@ -175,14 +202,51 @@ class ArticleListView(ListView):
         self.tag_id = _positive_id(self.request.GET.get("tag", ""))
         self.query = self.request.GET.get("q", "").strip()
         self.sort = self.request.GET.get("sort", "newest")
+        raw_month = self.request.GET.get("month", "")
+        self.month = ""
+        if len(raw_month) == 7 and raw_month[4] == "-" and raw_month[:4].isdigit() and raw_month[5:].isdigit():
+            year, month = int(raw_month[:4]), int(raw_month[5:])
+            if 1000 <= year <= 9999 and 1 <= month <= 12:
+                self.month = raw_month
+
         qs = Article.objects.select_related("category", "owner").prefetch_related("tags")
         if self.category_id: qs = qs.filter(category_id=int(self.category_id))
         if self.tag_id: qs = qs.filter(tags__id=int(self.tag_id))
-        if self.query: qs = qs.filter(Q(title__icontains=self.query) | Q(content__icontains=self.query))
+        if self.query:
+            qs = qs.filter(
+                Q(title__icontains=self.query)
+                | Q(content__icontains=self.query)
+                | Q(author_name__icontains=self.query)
+            )
+        if self.month:
+            year, month = map(int, self.month.split("-"))
+            qs = qs.filter(created_at__year=year, created_at__month=month)
+
+        self.show_featured = not (self.category_id or self.tag_id or self.query or self.month)
+        self.featured_article = None
+        if self.show_featured:
+            self.featured_article = Article.objects.select_related("category", "owner").order_by("-created_at").first()
+            if self.featured_article:
+                qs = qs.exclude(pk=self.featured_article.pk)
         return qs.order_by(ARTICLE_SORTS.get(self.sort, "-created_at"))
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context.update({"categories": Category.objects.all(), "tags": Tag.objects.all(), "query": self.query, "current_category": self.category_id, "current_tag": self.tag_id, "current_sort": self.sort if self.sort in ARTICLE_SORTS else "newest"})
+        featured = self.featured_article if self.show_featured and context["page_obj"].number == 1 else None
+        available_months = [
+            {"value": date.strftime("%Y-%m"), "label": f"{MONTH_NAMES[date.month - 1]} {date.year}"}
+            for date in Article.objects.dates("created_at", "month", order="DESC")
+        ]
+        context.update({
+            "categories": Category.objects.all(),
+            "tags": Tag.objects.all(),
+            "query": self.query,
+            "current_category": self.category_id,
+            "current_tag": self.tag_id,
+            "current_month": self.month,
+            "available_months": available_months,
+            "current_sort": self.sort if self.sort in ARTICLE_SORTS else "newest",
+            "featured_article": featured,
+        })
         return context
 
 class ArticleLatestView(ListView):

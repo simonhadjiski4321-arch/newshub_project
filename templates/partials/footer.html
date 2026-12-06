@@ -1,15 +1,22 @@
 <footer class="site-footer">
-    <div class="footer-content">
-        <div class="footer-about">
-            <a class="footer-brand" href="{% url 'news:article_list' %}">NewsHub</a>
-            <p>Новини и гледни точки по темите, които ни засягат.</p>
+    <div class="footer-inner">
+        <div class="footer-content">
+            <div class="footer-about">
+                <a class="footer-brand" href="{% url 'news:article_list' %}">NewsHub</a>
+                <p class="footer-motto">„{{ site_motto }}“</p>
+                <p class="footer-description">Новини и гледни точки по темите, които ни засягат.</p>
+            </div>
+            <nav class="footer-links" aria-label="Връзки във футъра">
+                <h2>Бързи връзки</h2>
+                <a href="{% url 'news:article_list' %}">Всички новини</a>
+                <a href="{% url 'news:article_latest' %}">Последни новини</a>
+                <a href="{% url 'catalog:category_list' %}">Категории</a>
+                <a href="{% url 'catalog:tag_list' %}">Тагове</a>
+            </nav>
         </div>
-        <nav class="footer-links" aria-label="Връзки във футъра">
-            <a href="{% url 'news:article_list' %}">Всички новини</a>
-            <a href="{% url 'news:article_latest' %}">Последни новини</a>
-            <a href="{% url 'catalog:category_list' %}">Категории</a>
-            <a href="{% url 'catalog:tag_list' %}">Тагове</a>
-        </nav>
+        <div class="footer-bottom">
+            <p>© {% now "Y" %} NewsHub</p>
+            <p>Всяка гледна точка отваря нова история.</p>
+        </div>
     </div>
-    <p class="footer-copyright">© {% now "Y" %} NewsHub</p>
 </footer>

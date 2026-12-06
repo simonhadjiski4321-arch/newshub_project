@@ -1,64 +1,101 @@
 {% extends "base.html" %}
+{% load news_extras %}
 
 {% block title %}Новини | NewsHub{% endblock %}
+{% block main_class %}home-main{% endblock %}
 
 {% block content %}
-<h1>Новини</h1>
-
-<form method="get" action="{% url 'news:article_list' %}" class="panel filter-form">
-    <label>
-        Търсене
-        <input type="search" name="q" value="{{ query }}" placeholder="Заглавие или съдържание">
-    </label>
-    <label>
-        Категория
-        <select name="category">
-            <option value="">Всички категории</option>
-            {% for category in categories %}
-                <option value="{{ category.id }}" {% if current_category == category.id|stringformat:"s" %}selected{% endif %}>
-                    {{ category.name }}
-                </option>
-            {% endfor %}
-        </select>
-    </label>
-    <label>
-        Таг
-        <select name="tag">
-            <option value="">Всички тагове</option>
-            {% for tag in tags %}
-                <option value="{{ tag.id }}" {% if current_tag == tag.id|stringformat:"s" %}selected{% endif %}>
-                    {{ tag.name }}
-                </option>
-            {% endfor %}
-        </select>
-    </label>
-    <label>
-        Сортиране
-        <select name="sort">
-            <option value="newest" {% if current_sort == "newest" %}selected{% endif %}>Най-нови</option>
-            <option value="oldest" {% if current_sort == "oldest" %}selected{% endif %}>Най-стари</option>
-            <option value="title" {% if current_sort == "title" %}selected{% endif %}>По заглавие</option>
-            <option value="popular" {% if current_sort == "popular" %}selected{% endif %}>Най-популярни</option>
-        </select>
-    </label>
-    <button type="submit">Покажи</button>
-</form>
-
-{% for article in articles %}
-    {% include "partials/article_card.html" with article=article %}
-{% empty %}
-    <p class="panel">Няма новини, които да отговарят на търсенето.</p>
-{% endfor %}
-
-{% if page_obj.has_other_pages %}
-    <nav class="panel pagination">
-        {% if page_obj.has_previous %}
-            <a href="?page={{ page_obj.previous_page_number }}&category={{ current_category }}&tag={{ current_tag }}&q={{ query|urlencode }}&sort={{ current_sort }}">← Предишни</a>
+{% if featured_article %}
+    <a class="home-browse-link" href="#latest-publications">Разгледай публикациите ↓</a>
+    <section class="home-feature" aria-labelledby="featured-article-title">
+        <div class="home-feature-copy">
+            <span class="home-feature-label">✦ На фокус</span>
+            <span class="home-feature-date">Новини · {{ featured_article.created_at|date:"j F Y" }}</span>
+            <h1 id="featured-article-title">{{ featured_article.title }}</h1>
+            <p class="home-feature-excerpt">{{ featured_article.content|truncatewords:42 }}</p>
+            <div class="home-feature-footer">
+                <small>{{ featured_article.author_name }} · {{ featured_article.content|reading_time }} четене</small>
+                <a class="home-feature-button" href="{% url 'news:article_detail' featured_article.id %}">Прочети материала →</a>
+            </div>
+        </div>
+        {% if featured_article.image %}
+            <a class="home-feature-image" href="{% url 'news:article_detail' featured_article.id %}" aria-label="Отвори: {{ featured_article.title }}">
+                <img src="{{ featured_article.image.url }}" alt="Снимка към новината: {{ featured_article.title }}">
+            </a>
+        {% else %}
+            <div class="home-feature-placeholder" aria-hidden="true">NewsHub</div>
         {% endif %}
-        <span>Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}</span>
-        {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}&category={{ current_category }}&tag={{ current_tag }}&q={{ query|urlencode }}&sort={{ current_sort }}">Следващи →</a>
-        {% endif %}
-    </nav>
+    </section>
 {% endif %}
+
+<section id="latest-publications" class="latest-publications">
+    <p class="home-section-eyebrow">Прочети и открий</p>
+    <h1>{% if featured_article %}Последни публикации{% else %}Новини{% endif %}</h1>
+
+    <form method="get" action="{% url 'news:article_list' %}" class="panel home-filter-form">
+        <label>
+            Търси публикация
+            <input type="search" name="q" value="{{ query }}" placeholder="Заглавие, текст или автор...">
+        </label>
+        <label>
+            Категория
+            <select name="category">
+                <option value="">Всички категории</option>
+                {% for category in categories %}
+                    <option value="{{ category.id }}" {% if current_category == category.id|stringformat:"s" %}selected{% endif %}>{{ category.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            Подреди
+            <select name="sort">
+                <option value="newest" {% if current_sort == "newest" %}selected{% endif %}>Най-нови първо</option>
+                <option value="oldest" {% if current_sort == "oldest" %}selected{% endif %}>Най-стари първо</option>
+                <option value="title" {% if current_sort == "title" %}selected{% endif %}>По заглавие</option>
+                <option value="popular" {% if current_sort == "popular" %}selected{% endif %}>Най-популярни</option>
+            </select>
+        </label>
+        <label>
+            Месец
+            <select name="month">
+                <option value="">Всички месеци</option>
+                {% for month in available_months %}
+                    <option value="{{ month.value }}" {% if current_month == month.value %}selected{% endif %}>{{ month.label }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="filter-tag-field">
+            Таг
+            <select name="tag">
+                <option value="">Всички тагове</option>
+                {% for tag in tags %}
+                    <option value="{{ tag.id }}" {% if current_tag == tag.id|stringformat:"s" %}selected{% endif %}>{{ tag.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button type="submit">Покажи</button>
+    </form>
+
+    <div class="publication-list">
+        {% for article in articles %}
+            {% include "partials/home_article_card.html" with article=article %}
+        {% empty %}
+            <p class="panel">
+                {% if featured_article %}Няма други публикации за показване.{% else %}Няма новини, които да отговарят на търсенето.{% endif %}
+            </p>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="panel pagination" aria-label="Страници с публикации">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}&category={{ current_category }}&tag={{ current_tag }}&month={{ current_month }}&q={{ query|urlencode }}&sort={{ current_sort }}">← Предишни</a>
+            {% endif %}
+            <span>Страница {{ page_obj.number }} от {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}&category={{ current_category }}&tag={{ current_tag }}&month={{ current_month }}&q={{ query|urlencode }}&sort={{ current_sort }}">Следващи →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
 {% endblock %}

@@ -1,25 +1,29 @@
 {% load static %}
 <header>
-    <a class="brand" href="{% url 'news:article_list' %}" aria-label="NewsHub — начало">
-        <img src="{% static 'images/newshub_logo.png' %}" alt="NewsHub" width="190">
-    </a>
-    <a href="{% url 'news:article_list' %}">Новини</a>
-    <a href="{% url 'news:article_latest' %}">Последни новини</a>
-    {% if perms.news.add_article %}
-        <a href="{% url 'news:article_create' %}">Добави новина</a>
-    {% endif %}
-    <a href="{% url 'catalog:category_list' %}">Категории</a>
-    <a href="{% url 'catalog:tag_list' %}">Тагове</a>
-    {% if perms.reports.view_report %}<a href="{% url 'reports:report_list' %}">Сигнали</a>{% endif %}
-    {% if user.is_authenticated %}
-        <a href="{% url 'accounts:dashboard' %}">Моят профил</a>
-        <a href="{% url 'news:saved_articles' %}">Запазени новини</a>
-        <form method="post" action="{% url 'accounts:logout' %}" class="nav-logout">
-            {% csrf_token %}
-            <button type="submit">Изход</button>
-        </form>
-    {% else %}
-        <a href="{% url 'accounts:login' %}">Вход</a>
-        <a href="{% url 'accounts:register' %}">Регистрация</a>
-    {% endif %}
+    <div class="site-header-inner">
+        <a class="brand" href="{% url 'news:article_list' %}" aria-label="NewsHub — начало">
+            <img src="{% static 'images/newshub_logo.png' %}" alt="NewsHub" width="190">
+        </a>
+        <nav class="main-nav" aria-label="Основно меню">
+            <a href="{% url 'news:article_list' %}">Новини</a>
+            <a href="{% url 'news:article_latest' %}">Последни новини</a>
+            {% if perms.news.add_article %}
+                <a href="{% url 'news:article_create' %}">Добави новина</a>
+            {% endif %}
+            <a href="{% url 'catalog:category_list' %}">Категории</a>
+            <a href="{% url 'catalog:tag_list' %}">Тагове</a>
+            {% if perms.reports.view_report %}<a href="{% url 'reports:report_list' %}">Сигнали</a>{% endif %}
+            {% if user.is_authenticated %}
+                <a href="{% url 'accounts:dashboard' %}">Моят профил</a>
+                <a href="{% url 'news:saved_articles' %}">Запазени новини</a>
+                <form method="post" action="{% url 'accounts:logout' %}" class="nav-logout">
+                    {% csrf_token %}
+                    <button type="submit">Изход</button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}">Вход</a>
+                <a href="{% url 'accounts:register' %}">Регистрация</a>
+            {% endif %}
+        </nav>
+    </div>
 </header>

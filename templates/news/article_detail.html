@@ -1,40 +1,182 @@
 {% extends "base.html" %}
 {% load news_extras %}
+
 {% block title %}{{ article.title }} | NewsHub{% endblock %}
+{% block main_class %}article-page{% endblock %}
+
 {% block content %}
-<p><a href="{% url 'news:article_list' %}">← Към новините</a></p>
-{% if user.is_authenticated %}
-    <form method="post" action="{% url 'news:article_save_toggle' article.id %}" class="panel">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <button type="submit">{% if is_saved %}Премахни от запазени{% else %}Запази новината{% endif %}</button>
-    </form>
-{% endif %}
+<a class="article-back-link" href="{% url 'news:article_list' %}">← Към всички новини</a>
+
 <article class="article-detail">
-    <h1>{{ article.title }}</h1>
-    {% if article.image %}<img class="article-image" src="{{ article.image.url }}" alt="Снимка към новината: {{ article.title }}">{% endif %}
-    <p>Автор: {{ article.author_name }}</p><p>Категория: {{ article.category.name }}</p>
-    <p>{{ article.created_at|date:"d.m.Y H:i" }} · Преглеждания: {{ article.view_count }}</p><div>{{ article.content|linebreaks }}</div>
-    <p>Брой думи: {{ article.content|word_count }} · Време за четене: {{ article.content|reading_time }}</p>
-    <p>Тагове: {% for tag in article.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}няма{% endfor %}</p>
+    <div class="article-detail-header">
+        <a class="article-category-chip" href="{% url 'news:article_list' %}?category={{ article.category_id }}">
+            {{ article.category.name }}
+        </a>
+        <h1>{{ article.title }}</h1>
+        <div class="article-detail-byline">
+            <span>От {{ article.author_name }}</span>
+            <span>{{ article.created_at|date:"j F Y · H:i" }}</span>
+        </div>
+        <div class="article-stats" aria-label="Статистика на новината">
+            <span>◉ {{ article.view_count }} преглеждания</span>
+            <span>{{ article.content|reading_time }} четене</span>
+            <span>♥ {{ article.like_count }} харесвания</span>
+        </div>
+    </div>
+
+    {% if article.image %}
+        <figure class="article-detail-media">
+            <img src="{{ article.image.url }}" alt="Снимка към новината: {{ article.title }}">
+        </figure>
+    {% endif %}
+
+    <div class="article-detail-content">{{ article.content|linebreaks }}</div>
+
+    {% if article.tags.exists %}
+        <div class="article-tags">
+            <span>Тагове:</span>
+            {% for tag in article.tags.all %}
+                <a href="{% url 'news:article_list' %}?tag={{ tag.id }}">{{ tag.name }}</a>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="article-actions">
+        {% if user.is_authenticated %}
+            <form method="post" action="{% url 'news:article_like_toggle' article.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="article-action-button like-button{% if is_liked %} is-liked{% endif %}" type="submit" aria-pressed="{{ is_liked|yesno:'true,false' }}">
+                    {% if is_liked %}♥ Премахни харесването{% else %}♡ Харесай{% endif %} · {{ article.like_count }}
+                </button>
+            </form>
+            <form method="post" action="{% url 'news:article_save_toggle' article.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="article-action-button save-button" type="submit">
+                    {% if is_saved %}✓ Запазена{% else %}Запази новината{% endif %}
+                </button>
+            </form>
+        {% else %}
+            <a class="article-action-button like-button" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">
+                ♡ Влез, за да харесаш · {{ article.like_count }}
+            </a>
+        {% endif %}
+    </div>
 </article>
+
 {% if can_edit_article or can_delete_article %}
-    <section class="panel">
+    <section class="article-management panel">
         {% if can_edit_article %}<a href="{% url 'news:article_update' article.id %}">Редактирай новината</a>{% endif %}
-        {% if can_edit_article and can_delete_article %} | {% endif %}
+        {% if can_edit_article and can_delete_article %}<span aria-hidden="true">·</span>{% endif %}
         {% if can_delete_article %}<a href="{% url 'news:article_delete' article.id %}">Изтрий новината</a>{% endif %}
     </section>
 {% endif %}
-{% if user.is_authenticated %}<p><a href="{% url 'reports:report_create' 'article' article.id %}">Подай сигнал за новината</a></p>{% endif %}
-{% if related_articles %}<section class="related-articles"><h2>Свързани новини</h2>{% for article in related_articles %}{% include "partials/article_card.html" with article=article %}{% endfor %}</section>{% endif %}
-<section class="panel comments-section"><h2>Коментари</h2>
-{% for comment in comments %}<div><strong>{{ comment.author_name }}</strong> <small>{{ comment.created_at|date:"d.m.Y H:i" }}</small><p>{{ comment.content|linebreaks }}</p>
-{% if user.is_authenticated %}{% if user.is_superuser or comment.user_id == user.id or perms.reports.review_report %}<p>{% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' comment.id %}">Редактирай</a>{% endif %}{% if perms.comments.change_comment and perms.comments.delete_comment %} | {% endif %}{% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' comment.id %}">Изтрий</a>{% endif %}</p>{% endif %}{% endif %}
-{% if user.is_authenticated %}<a href="{% url 'reports:report_create' 'comment' comment.id %}">Подай сигнал</a>{% endif %}
-{% for reply in comment.replies.all %}<div class="panel reply"><strong>{{ reply.author_name }}</strong> <small>{{ reply.created_at|date:"d.m.Y H:i" }}</small><p>{{ reply.content|linebreaks }}</p>
-{% if user.is_authenticated %}{% if user.is_superuser or reply.user_id == user.id or perms.reports.review_report %}<p>{% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' reply.id %}">Редактирай</a>{% endif %}{% if perms.comments.change_comment and perms.comments.delete_comment %} | {% endif %}{% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' reply.id %}">Изтрий</a>{% endif %}</p>{% endif %}{% endif %}
-{% if user.is_authenticated %}<a href="{% url 'reports:report_create' 'comment' reply.id %}">Подай сигнал</a>{% endif %}</div>{% endfor %}
-{% if user.is_authenticated %}<form method="post" class="panel" novalidate>{% csrf_token %}<input type="hidden" name="parent_comment_id" value="{{ comment.id }}"><h3>Отговори на {{ comment.author_name }}</h3>{{ form.as_p }}<button type="submit">Изпрати отговор</button></form>{% endif %}</div>
-{% empty %}<p>Все още няма коментари.</p>{% endfor %}</section>
-<section class="panel"><h2>Добави коментар</h2>{% if user.is_authenticated %}<form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button type="submit">Изпрати коментара</button></form>{% else %}<p><a href="{% url 'accounts:login' %}?next={{ request.path }}">Влез</a>, за да коментираш.</p>{% endif %}</section>
+
+{% if user.is_authenticated %}
+    <p class="article-report-link"><a href="{% url 'reports:report_create' 'article' article.id %}">Подай сигнал за новината</a></p>
+{% endif %}
+
+{% if related_articles %}
+    <section class="related-articles" aria-labelledby="related-articles-title">
+        <p class="home-section-eyebrow">Още за четене</p>
+        <h2 id="related-articles-title">Свързани новини</h2>
+        <div class="related-article-list">
+            {% for article in related_articles %}
+                {% include "partials/home_article_card.html" with article=article %}
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<section class="discussion-section" aria-labelledby="comments-title">
+    <div class="discussion-heading">
+        <div>
+            <p class="home-section-eyebrow">Разговорът продължава</p>
+            <h2 id="comments-title">Коментари <span>{{ comment_count }}</span></h2>
+        </div>
+    </div>
+
+    <div class="comment-list">
+        {% for comment in comments %}
+            <article class="comment-card">
+                <div class="comment-avatar" aria-hidden="true">{{ comment.author_name|first|upper }}</div>
+                <div class="comment-main">
+                    <div class="comment-byline">
+                        <strong>{{ comment.author_name }}</strong>
+                        <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"j F Y · H:i" }}</time>
+                    </div>
+                    <div class="comment-text">{{ comment.content|linebreaks }}</div>
+                    {% if user.is_authenticated %}
+                        <div class="comment-actions">
+                            {% if user.is_superuser or comment.user_id == user.id or perms.reports.review_report %}
+                                {% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' comment.id %}">Редактирай</a>{% endif %}
+                                {% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' comment.id %}">Изтрий</a>{% endif %}
+                            {% endif %}
+                            <a href="{% url 'reports:report_create' 'comment' comment.id %}">Подай сигнал</a>
+                        </div>
+                    {% endif %}
+
+                    {% if comment.replies.all %}
+                        <div class="comment-replies">
+                            {% for reply in comment.replies.all %}
+                                <article class="comment-card comment-reply">
+                                    <div class="comment-avatar" aria-hidden="true">{{ reply.author_name|first|upper }}</div>
+                                    <div class="comment-main">
+                                        <div class="comment-byline">
+                                            <strong>{{ reply.author_name }}</strong>
+                                            <time datetime="{{ reply.created_at|date:'c' }}">{{ reply.created_at|date:"j F Y · H:i" }}</time>
+                                        </div>
+                                        <div class="comment-text">{{ reply.content|linebreaks }}</div>
+                                        {% if user.is_authenticated %}
+                                            <div class="comment-actions">
+                                                {% if user.is_superuser or reply.user_id == user.id or perms.reports.review_report %}
+                                                    {% if perms.comments.change_comment %}<a href="{% url 'comments:comment_update' reply.id %}">Редактирай</a>{% endif %}
+                                                    {% if perms.comments.delete_comment %}<a href="{% url 'comments:comment_delete' reply.id %}">Изтрий</a>{% endif %}
+                                                {% endif %}
+                                                <a href="{% url 'reports:report_create' 'comment' reply.id %}">Подай сигнал</a>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if user.is_authenticated %}
+                        <form method="post" class="reply-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="parent_comment_id" value="{{ comment.id }}">
+                            <label>Отговори на {{ comment.author_name }}{{ form.content }}</label>
+                            {% if reply_to_id == comment.id|stringformat:"s" %}
+                                {% for error in form.content.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                                {% if form.non_field_errors %}<div class="field-error">{{ form.non_field_errors }}</div>{% endif %}
+                            {% endif %}
+                            <button type="submit">Изпрати отговор</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </article>
+        {% empty %}
+            <p class="empty-comments">Все още няма коментари. Започни разговора.</p>
+        {% endfor %}
+    </div>
+
+    <section class="comment-compose" aria-labelledby="comment-compose-title">
+        <h3 id="comment-compose-title">Добави коментар</h3>
+        {% if user.is_authenticated %}
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <label>{{ form.content.label }}{{ form.content }}</label>
+                {% if not reply_to_id %}
+                    {% for error in form.content.errors %}<p class="field-error">{{ error }}</p>{% endfor %}
+                    {% if form.non_field_errors %}<div class="field-error">{{ form.non_field_errors }}</div>{% endif %}
+                {% endif %}
+                <button type="submit">Изпрати коментара</button>
+            </form>
+        {% else %}
+            <p><a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">Влез в профила си</a>, за да участваш в разговора.</p>
+        {% endif %}
+    </section>
+</section>
 {% endblock %}
