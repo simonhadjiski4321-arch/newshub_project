@@ -66,6 +66,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "cloudinary_storage",
+    "cloudinary",
     "rest_framework",
 ] + PROJECT_APPS
 
@@ -126,8 +128,27 @@ MEDIA_ROOT = BASE_DIR / "media"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+cloudinary_credentials = {
+    "CLOUD_NAME": os.environ.get("CLOUDINARY_CLOUD_NAME", ""),
+    "API_KEY": os.environ.get("CLOUDINARY_API_KEY", ""),
+    "API_SECRET": os.environ.get("CLOUDINARY_API_SECRET", ""),
+}
+configured_cloudinary_values = [bool(value) for value in cloudinary_credentials.values()]
+if any(configured_cloudinary_values) and not all(configured_cloudinary_values):
+    raise ImproperlyConfigured(
+        "Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and "
+        "CLOUDINARY_API_SECRET together."
+    )
+
+CLOUDINARY_STORAGE = cloudinary_credentials
+media_storage_backend = (
+    "cloudinary_storage.storage.MediaCloudinaryStorage"
+    if all(configured_cloudinary_values)
+    else "django.core.files.storage.FileSystemStorage"
+)
+
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {"BACKEND": media_storage_backend},
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
