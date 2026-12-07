@@ -77,18 +77,6 @@
     <p class="article-report-link"><a href="{% url 'reports:report_create' 'article' article.id %}">Подай сигнал за новината</a></p>
 {% endif %}
 
-{% if related_articles %}
-    <section class="related-articles" aria-labelledby="related-articles-title">
-        <p class="home-section-eyebrow">Още за четене</p>
-        <h2 id="related-articles-title">Свързани новини</h2>
-        <div class="related-article-list">
-            {% for article in related_articles %}
-                {% include "partials/home_article_card.html" with article=article %}
-            {% endfor %}
-        </div>
-    </section>
-{% endif %}
-
 <section class="discussion-section" aria-labelledby="comments-title">
     <div class="discussion-heading">
         <div>
@@ -179,4 +167,16 @@
         {% endif %}
     </section>
 </section>
+
+{% if related_articles %}
+    <section class="related-articles" aria-labelledby="related-articles-title">
+        <p class="home-section-eyebrow">Още за четене</p>
+        <h2 id="related-articles-title">Свързани новини</h2>
+        <div class="related-article-list">
+            {% for article in related_articles %}
+                {% include "partials/home_article_card.html" with article=article %}
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
 {% endblock %}
