@@ -3,6 +3,7 @@ Django settings for newshub_project project.
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -177,3 +178,9 @@ CELERY_TASK_EAGER_PROPAGATES = True
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
+
+# Tests should not require collectstatic to have been run beforehand.
+if "test" in sys.argv:
+    STORAGES["staticfiles"]["BACKEND"] = (
+        "django.contrib.staticfiles.storage.StaticFilesStorage"
+    )

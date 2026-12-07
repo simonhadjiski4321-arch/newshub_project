@@ -179,10 +179,9 @@ CSS и логото са в static/. При локална работа Django �
 
 ## Тестове
 
-Подготви статичните файлове и стартирай тестовете с:
+Стартирай тестовете директно:
 
 ~~~powershell
-python manage.py collectstatic --noinput
 python manage.py test
 ~~~
 

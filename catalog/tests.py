@@ -77,7 +77,7 @@ class CatalogRequirementTests(TestCase):
         categories = self.client.get('/catalog/categories/')
         tags = self.client.get('/catalog/tags/')
 
-        self.assertNotContains(categories, f'/catalog/categories/create/')
+        self.assertNotContains(categories, '/catalog/categories/create/')
         self.assertNotContains(categories, f'/catalog/categories/{category.pk}/edit/')
         self.assertNotContains(categories, f'/catalog/categories/{category.pk}/delete/')
         self.assertNotContains(tags, '/catalog/tags/create/')

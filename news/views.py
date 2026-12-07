@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
@@ -16,6 +18,7 @@ from .models import Article
 from .tasks import record_article_view
 
 ARTICLE_SORTS = {"newest": "-created_at", "oldest": "created_at", "title": "title", "popular": "-view_count"}
+logger = logging.getLogger(__name__)
 
 
 class ArticleDetailView(DetailView):
@@ -31,7 +34,12 @@ class ArticleDetailView(DetailView):
 
     def get(self, request, *args, **kwargs):
         self.object = self.get_object()
-        record_article_view.delay(self.object.pk)
+        try:
+            record_article_view.delay(self.object.pk)
+        except Exception:
+            logger.exception(
+                "Could not record a view for article %s", self.object.pk
+            )
         return self.render_to_response(self.get_context_data())
 
     def post(self, request, *args, **kwargs):
@@ -222,7 +230,10 @@ class ArticleListView(ListView):
             year, month = map(int, self.month.split("-"))
             qs = qs.filter(created_at__year=year, created_at__month=month)
 
-        self.show_featured = not (self.category_id or self.tag_id or self.query or self.month)
+        self.show_featured = not (
+            self.category_id or self.tag_id or self.query or self.month
+            or self.sort != "newest"
+        )
         self.featured_article = None
         if self.show_featured:
             self.featured_article = Article.objects.select_related("category", "owner").order_by("-created_at").first()
